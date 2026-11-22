@@ -20,10 +20,19 @@ export const INSTANCE_LIST = (userId, projectId) =>
   `${URL}/instance/list/${userId}/${projectId}`;
 export const INSTANCE_CREATE = (userId, projectId) =>
   `${URL}/instance/create/${userId}/${projectId}`;
+// Options for the create instance form
+export const INSTANCE_FLAVORS = (userId) => `${URL}/instance/flavors/${userId}`;
+export const INSTANCE_IMAGES = (userId) => `${URL}/instance/images/${userId}`;
 
 // Networks
 export const NETWORK_LIST = (userId, projectId) =>
   `${URL}/network/list/${userId}/${projectId}`;
+export const NETWORK_CREATE = (userId, projectId) =>
+  `${URL}/network/create/${userId}/${projectId}`;
+export const NETWORK_DELETE = (userId, projectId, networkId) =>
+  `${URL}/network/delete/${userId}/${projectId}/${networkId}`;
+// Availability zones for networks and instances
+export const NETWORK_ZONES = (userId) => `${URL}/network/zones/${userId}`;
 
 // Security groups
 export const SECURITY_GROUP_LIST = (userId, projectId) =>
@@ -36,6 +45,20 @@ export const KEYPAIR_LIST = (userId, projectId) =>
 // Volumes
 export const VOLUME_LIST = (userId, projectId) =>
   `${URL}/volume/list/${userId}/${projectId}`;
+export const VOLUME_CREATE = (userId, projectId) =>
+  `${URL}/volume/create/${userId}/${projectId}`;
+export const VOLUME_UPDATE = (userId, projectId, volumeId) =>
+  `${URL}/volume/update/${userId}/${projectId}/${volumeId}`;
+export const VOLUME_EXTEND = (userId, projectId, volumeId) =>
+  `${URL}/volume/extend/${userId}/${projectId}/${volumeId}`;
+export const VOLUME_ATTACH = (userId, projectId, volumeId) =>
+  `${URL}/volume/attach/${userId}/${projectId}/${volumeId}`;
+export const VOLUME_DETACH = (userId, projectId, volumeId) =>
+  `${URL}/volume/detach/${userId}/${projectId}/${volumeId}`;
+export const VOLUME_DELETE = (userId, projectId, volumeId) =>
+  `${URL}/volume/delete/${userId}/${projectId}/${volumeId}`;
+// Volume types for the create form
+export const VOLUME_TYPES = (userId) => `${URL}/volume/types/${userId}`;
 export const SECURITY_GROUP_GET = (userId, projectId, securityGroupId) =>
   `${URL}/securitygroup/get/${userId}/${projectId}/${securityGroupId}`;
 export const SECURITY_GROUP_CREATE = (userId, projectId) =>

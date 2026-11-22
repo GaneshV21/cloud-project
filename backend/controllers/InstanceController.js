@@ -1,7 +1,34 @@
 const Instance = require("../models/Instance");
+const Network = require("../models/Network");
+const SecurityGroup = require("../models/SecurityGroup");
+const Keypair = require("../models/Keypair");
+const Volume = require("../models/Volume");
 const { createWithUniqueId } = require("../utils/generate-id");
 const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
+const { FLAVORS, IMAGES, findFlavor, findImage, pickIp } = require("../utils/instance-options");
+const { findZone } = require("../utils/availability-zones");
+
+// Letters, numbers, dots, dashes and underscores; starts with a letter or number
+const NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
+
+const badRequest = (res, message) => res.status(400).json({ data: {}, message });
+
+exports.listFlavors = async function (req, res, next) {
+  try {
+    res.status(200).json({ data: FLAVORS, message: "Request Processed Successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.listImages = async function (req, res, next) {
+  try {
+    res.status(200).json({ data: IMAGES, message: "Request Processed Successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
 
 exports.listInstance = async function (req, res, next) {
   try {
@@ -25,20 +52,70 @@ exports.createInstance = async function (req, res, next) {
     if ((await Instance.countDocuments({ user_id, project_id })) >= QUOTAS.instances) {
       return quotaExceeded(res, `a project can have up to ${QUOTAS.instances} instances.`);
     }
-    const { name, os, ip, network, keypair, status, cpu, ram } = req.body;
+    const name = req.body.name?.trim();
+    const { availability_zone, flavor_id, image_id, network_id, keypair_id } = req.body;
+    const securitygroup_ids = [...new Set(req.body.securitygroup_ids ?? [])];
+
+    if (!name || !NAME_REGEX.test(name)) {
+      return badRequest(
+        res,
+        "Name must be 1-63 letters, numbers, dots, dashes or underscores, starting with a letter or number",
+      );
+    }
+    if (!findZone(availability_zone)) return badRequest(res, "Select an availability zone");
+    const flavor = findFlavor(flavor_id);
+    if (!flavor) return badRequest(res, "Select a flavor");
+    const image = findImage(image_id);
+    if (!image) return badRequest(res, "Select an image");
+    if (image.min_disk_gb > flavor.disk_gb) {
+      return badRequest(res, `${image.name} ${image.version} needs at least ${image.min_disk_gb} GB disk`);
+    }
+    if (!network_id) return badRequest(res, "Select a network");
+    if (!keypair_id) return badRequest(res, "Select a keypair");
+    if (!securitygroup_ids.length) return badRequest(res, "Select at least one security group");
+
+    // Everything chosen must belong to this project
+    const scope = { user_id, project_id };
+    const [network, keypair, securityGroupCount, nameTaken] = await Promise.all([
+      Network.findOne({ ...scope, network_id }),
+      Keypair.findOne({ ...scope, keypair_id }),
+      SecurityGroup.countDocuments({ ...scope, securitygroup_id: { $in: securitygroup_ids } }),
+      Instance.exists({ ...scope, name }),
+    ]);
+    if (!network) return badRequest(res, "Network not found in this project");
+    if (network.availability_zone !== availability_zone) {
+      return badRequest(res, "The network isn't in the selected availability zone");
+    }
+    if (!keypair) return badRequest(res, "Keypair not found in this project");
+    if (securityGroupCount !== securitygroup_ids.length) {
+      return badRequest(res, "Security group not found in this project");
+    }
+    if (nameTaken) return badRequest(res, "An instance with this name already exists");
+
+    // Next free address in the network
+    const usedIps = (await Instance.find({ ...scope, network_id }, { ip: 1 })).map((i) => i.ip);
+    const ip = pickIp(network.cidr, usedIps);
+
     const instanceCreate = await createWithUniqueId((instance_id) =>
       Instance.create({
         instance_id,
         user_id,
         project_id,
         name,
-        os,
+        status: "Running",
+        os: `${image.name} ${image.version}`,
         ip,
-        network,
-        keypair,
-        status,
-        cpu,
-        ram,
+        cpu: `${flavor.vcpus} vCPU`,
+        ram: `${flavor.ram_gb} GB`,
+        disk: `${flavor.disk_gb} GB`,
+        network: network.name,
+        keypair: keypair.name,
+        availability_zone,
+        flavor_id,
+        image_id,
+        network_id,
+        keypair_id,
+        securitygroup_ids,
       }),
     );
     res.status(200).json({
@@ -77,6 +154,13 @@ exports.deleteInstance = async function (req, res, next) {
       project_id,
       instance_id,
     });
+    // Its volumes are detached, not deleted
+    if (instanceDelete.deletedCount) {
+      await Volume.updateMany(
+        { user_id, project_id, attached_to: instance_id },
+        { status: "Available", attached_to: "", device: "" },
+      );
+    }
     res.status(200).json({
       data: instanceDelete,
       message: "Deleted Successfully",

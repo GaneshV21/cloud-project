@@ -1,17 +1,38 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { message } from "antd";
+import { Dropdown, message, Modal } from "antd";
 import { useLocation } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
 import { CustomButton } from "../../../utils/custom-input";
-import { PlusOutlined } from "@ant-design/icons";
+import {
+  ArrowsAltOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  EnvironmentOutlined,
+  LinkOutlined,
+  PlusOutlined,
+} from "@ant-design/icons";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import PageHeader from "../../../utils/page-header";
 import { getStatus, toDetail } from "../../../utils/common";
 import Drawer from "../../../utils/drawer";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
-import { VOLUME_LIST } from "../../../utils/api-endpoints";
+import {
+  INSTANCE_LIST,
+  NETWORK_ZONES,
+  VOLUME_ATTACH,
+  VOLUME_CREATE,
+  VOLUME_DELETE,
+  VOLUME_DETACH,
+  VOLUME_EXTEND,
+  VOLUME_LIST,
+  VOLUME_TYPES,
+  VOLUME_UPDATE,
+} from "../../../utils/api-endpoints";
+import VolumeModal from "./VolumeModal";
+import ExtendVolumeModal from "./ExtendVolumeModal";
+import AttachmentsModal from "./AttachmentsModal";
 
 function Volumes() {
   const [searchValue, setSearchValue] = useState("");
@@ -27,6 +48,45 @@ function Volumes() {
   const [loading, setLoading] = useState(false);
   const [volumeData, setVolumeData] = useState([]);
   const [volumeCopyData, setVolumeCopyData] = useState([]);
+  const [volumeTypes, setVolumeTypes] = useState([]);
+  const [zones, setZones] = useState([]);
+  const [instances, setInstances] = useState([]);
+  // { mode: "create" | "edit", volume }
+  const [volumeModal, setVolumeModal] = useState(null);
+  const [extendVolume, setExtendVolume] = useState(null);
+  // volume_id whose attachments are open (read from the list so it stays current)
+  const [attachmentsFor, setAttachmentsFor] = useState(null);
+  const [modal, contextHolder] = Modal.useModal();
+
+  const getZoneName = (zoneId) => zones.find((z) => z.zone_id === zoneId)?.name ?? zoneId;
+  const getTypeName = (typeId) => volumeTypes.find((t) => t.type_id === typeId)?.name ?? typeId;
+
+  const actionItems = [
+    { key: "edit", label: "Edit Volume", icon: <EditOutlined /> },
+    { key: "extend", label: "Extend Volume", icon: <ArrowsAltOutlined /> },
+    { key: "attachments", label: "Manage Attachments", icon: <LinkOutlined /> },
+    { type: "divider" },
+    { key: "delete", label: "Delete Volume", icon: <DeleteOutlined />, danger: true },
+  ];
+
+  const onAction = (key, record) => {
+    switch (key) {
+      case "edit":
+        setVolumeModal({ mode: "edit", volume: record });
+        break;
+      case "extend":
+        setExtendVolume(record);
+        break;
+      case "attachments":
+        setAttachmentsFor(record.volume_id);
+        break;
+      case "delete":
+        deleteVolume(record);
+        break;
+      default:
+        break;
+    }
+  };
 
   const columns = [
     {
@@ -36,7 +96,17 @@ function Volumes() {
       render: (item, record) => (
         <p
           className="text-sm text-gray-900 underline cursor-pointer"
-          onClick={() => setVolumeDetail({ data: toDetail(record), state: true })}
+          onClick={() =>
+            setVolumeDetail({
+              data: toDetail({
+                ...record,
+                volume_type: getTypeName(record.volume_type),
+                size: `${record.size} GB`,
+                availability_zone: getZoneName(record.availability_zone),
+              }),
+              state: true,
+            })
+          }
         >
           {item}
         </p>
@@ -46,19 +116,41 @@ function Volumes() {
       title: "Volume Type",
       dataIndex: "volume_type",
       key: "volumeType",
-      render: (item) => <p className="text-sm text-gray-900">{item}</p>,
+      render: (item) => <p className="text-sm text-gray-900">{getTypeName(item)}</p>,
     },
     {
       title: "Size",
       dataIndex: "size",
       key: "size",
-      render: (item) => <p className="text-sm text-gray-900">{item}</p>,
+      render: (item) => <p className="text-sm text-gray-900">{item} GB</p>,
+    },
+    {
+      title: "Availability Zone",
+      dataIndex: "availability_zone",
+      key: "availability_zone",
+      render: (item) =>
+        item ? (
+          <span className="inline-flex items-center gap-1 px-2 py-[1px] rounded-md text-[12px] bg-[#EEF0FF] text-[#5142D4] font-medium">
+            <EnvironmentOutlined />
+            {getZoneName(item)}
+          </span>
+        ) : (
+          <span className="text-sm text-gray-500">-</span>
+        ),
     },
     {
       title: "Attached To",
       dataIndex: "attached_to",
       key: "attachedTo",
-      render: (item) => <p className="text-sm text-gray-900">{item}</p>,
+      render: (item, record) =>
+        item ? (
+          <p className="text-sm text-gray-900">
+            {record.attached_to_name || item}
+            <span className="text-gray-500"> · {record.device}</span>
+          </p>
+        ) : (
+          <span className="text-sm text-gray-500">-</span>
+        ),
     },
     {
       title: "Status",
@@ -72,8 +164,14 @@ function Volumes() {
       title: "Actions",
       key: "actions",
       width: 60,
-      render: () => (
-        <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
+      render: (_, record) => (
+        <Dropdown
+          menu={{ items: actionItems, onClick: ({ key }) => onAction(key, record) }}
+          trigger={["click"]}
+          placement="bottomRight"
+        >
+          <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
+        </Dropdown>
       ),
     },
   ];
@@ -84,6 +182,7 @@ function Volumes() {
 
   const createVolume = (e) => {
     e.stopPropagation();
+    setVolumeModal({ mode: "create", volume: null });
   };
 
   // Volumes of the project selected in the top bar
@@ -108,23 +207,137 @@ function Volumes() {
     fetchVolumes();
   }, [fetchVolumes]);
 
+  // Volume types and zones (same for every project)
+  useEffect(() => {
+    if (!userId) return;
+    Promise.all([apiClient.get(VOLUME_TYPES(userId)), apiClient.get(NETWORK_ZONES(userId))])
+      .then(([typeRes, zoneRes]) => {
+        setVolumeTypes(typeRes?.data?.data ?? []);
+        setZones(zoneRes?.data?.data ?? []);
+      })
+      .catch((error) =>
+        message.error(getErrorMessage(error, "Couldn't load volume types and zones."))
+      );
+  }, [userId]);
+
+  // Instances a volume can be attached to
+  useEffect(() => {
+    if (!userId || !projectId) return;
+    apiClient
+      .get(INSTANCE_LIST(userId, projectId))
+      .then((res) => setInstances(res?.data?.data ?? []))
+      .catch(() => setInstances([]));
+  }, [userId, projectId]);
+
+  // Modals stay open (with the user's input) if a request fails
+  const saveVolume = async (payload) => {
+    try {
+      const res =
+        volumeModal.mode === "edit"
+          ? await apiClient.put(
+              VOLUME_UPDATE(userId, projectId, volumeModal.volume.volume_id),
+              payload
+            )
+          : await apiClient.post(VOLUME_CREATE(userId, projectId), payload);
+      message.success(res?.data?.message || "Volume saved.");
+      setVolumeModal(null);
+      fetchVolumes();
+    } catch (error) {
+      message.error(getErrorMessage(error, "Couldn't save the volume."));
+    }
+  };
+
+  const saveExtend = async (size) => {
+    try {
+      const res = await apiClient.put(
+        VOLUME_EXTEND(userId, projectId, extendVolume.volume_id),
+        { size }
+      );
+      message.success(res?.data?.message || "Volume extended.");
+      setExtendVolume(null);
+      fetchVolumes();
+    } catch (error) {
+      message.error(getErrorMessage(error, "Couldn't extend the volume."));
+    }
+  };
+
+  const attachVolume = async (instanceId) => {
+    try {
+      const res = await apiClient.put(VOLUME_ATTACH(userId, projectId, attachmentsFor), {
+        instance_id: instanceId,
+      });
+      message.success(res?.data?.message || "Volume attached.");
+      setAttachmentsFor(null);
+      fetchVolumes();
+    } catch (error) {
+      message.error(getErrorMessage(error, "Couldn't attach the volume."));
+    }
+  };
+
+  const detachVolume = async () => {
+    try {
+      const res = await apiClient.put(VOLUME_DETACH(userId, projectId, attachmentsFor));
+      message.success(res?.data?.message || "Volume detached.");
+      await fetchVolumes();
+    } catch (error) {
+      message.error(getErrorMessage(error, "Couldn't detach the volume."));
+    }
+  };
+
+  // Attached volumes must be detached first (the backend enforces this too)
+  const deleteVolume = (volume) => {
+    if (volume.attached_to) {
+      modal.confirm({
+        title: `"${volume.name}" is attached to ${volume.attached_to_name || "an instance"}`,
+        content: "Detach it first, then you can delete the volume.",
+        okText: "Manage Attachments",
+        cancelText: "Close",
+        onOk: () => setAttachmentsFor(volume.volume_id),
+      });
+      return;
+    }
+    modal.confirm({
+      title: `Delete "${volume.name}"?`,
+      content: "This volume and its data will be removed. This can't be undone.",
+      okText: "Delete",
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const res = await apiClient.delete(VOLUME_DELETE(userId, projectId, volume.volume_id));
+          message.success(res?.data?.message || "Volume deleted.");
+        } catch (error) {
+          message.error(getErrorMessage(error, "Couldn't delete the volume."));
+        }
+        fetchVolumes();
+      },
+    });
+  };
+
   useEffect(() => {
     const search = searchValue.toLowerCase();
     setVolumeCopyData(
       volumeData?.filter((item) =>
-        [item.name, item.volume_type, item.attached_to, item.status].some((value) =>
-          (value ?? "").toLowerCase().includes(search)
-        )
+        [
+          item.name,
+          getTypeName(item.volume_type),
+          item.attached_to_name,
+          item.status,
+          getZoneName(item.availability_zone),
+        ].some((value) => (value ?? "").toLowerCase().includes(search))
       ),
     );
-  }, [volumeData, searchValue]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volumeData, searchValue, zones, volumeTypes]);
 
   useEffect(() => {
     setPath(location.pathname);
   }, [location.pathname]);
 
+  const attachmentsVolume = volumeData.find((v) => v.volume_id === attachmentsFor);
+
   return (
     <>
+      {contextHolder}
       <PageHeader
         pathname={path}
         title="Volumes"
@@ -163,6 +376,40 @@ function Volumes() {
           title={"Volume Detail"}
           open={volumeDetail?.state}
           onClose={onClose}
+        />
+      )}
+      {volumeModal && (
+        <VolumeModal
+          open={!!volumeModal}
+          mode={volumeModal.mode}
+          volume={volumeModal.volume}
+          volumeTypes={volumeTypes}
+          zones={zones}
+          instances={instances}
+          volumes={volumeData}
+          onClose={() => setVolumeModal(null)}
+          onSave={saveVolume}
+        />
+      )}
+      {extendVolume && (
+        <ExtendVolumeModal
+          open={!!extendVolume}
+          volume={extendVolume}
+          volumeType={volumeTypes.find((t) => t.type_id === extendVolume.volume_type)}
+          onClose={() => setExtendVolume(null)}
+          onSave={saveExtend}
+        />
+      )}
+      {attachmentsVolume && (
+        <AttachmentsModal
+          key={`${attachmentsVolume.volume_id}-${attachmentsVolume.attached_to}`}
+          open={!!attachmentsVolume}
+          volume={attachmentsVolume}
+          instances={instances}
+          zoneName={getZoneName(attachmentsVolume.availability_zone)}
+          onClose={() => setAttachmentsFor(null)}
+          onAttach={attachVolume}
+          onDetach={detachVolume}
         />
       )}
     </>

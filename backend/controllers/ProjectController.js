@@ -127,10 +127,17 @@ exports.updateProject = async function (req, res, next) {
   }
 };
 
-// How many of each resource a project contains
+// Sub-users of this user who have access to the project
+const findProjectSubUsers = (user_id, project_id) =>
+  SubUser.find(
+    { parent_user_id: user_id, "project_roles.project_id": project_id },
+    { _id: 0, subuser_id: 1, name: 1, email: 1 },
+  ).sort({ createdAt: 1 });
+
+// How many of each resource (and sub-users) a project contains
 const countProjectResources = async (user_id, project_id) => {
   const filter = { user_id, project_id };
-  const [instances, keypairs, networks, security_groups, security_group_rules, volumes] =
+  const [instances, keypairs, networks, security_groups, security_group_rules, volumes, users] =
     await Promise.all([
       Instance.countDocuments(filter),
       Keypair.countDocuments(filter),
@@ -138,8 +145,9 @@ const countProjectResources = async (user_id, project_id) => {
       SecurityGroup.countDocuments(filter),
       SecurityGroupRule.countDocuments(filter),
       Volume.countDocuments(filter),
+      SubUser.countDocuments({ parent_user_id: user_id, "project_roles.project_id": project_id }),
     ]);
-  return { instances, keypairs, networks, security_groups, security_group_rules, volumes };
+  return { instances, keypairs, networks, security_groups, security_group_rules, volumes, users };
 };
 
 const RESOURCE_LABELS = {
@@ -149,6 +157,7 @@ const RESOURCE_LABELS = {
   security_groups: "security group",
   security_group_rules: "security group rule",
   volumes: "volume",
+  users: "user",
 };
 
 exports.deleteProject = async function (req, res, next) {
@@ -162,15 +171,16 @@ exports.deleteProject = async function (req, res, next) {
       });
     }
 
-    // Only an empty project can be deleted
+    // Only an empty project with no sub-users in it can be deleted
     const counts = await countProjectResources(user_id, project_id);
     const remaining = Object.entries(counts)
       .filter(([, count]) => count > 0)
       .map(([key, count]) => `${count} ${RESOURCE_LABELS[key]}${count === 1 ? "" : "s"}`);
     if (remaining.length) {
+      const users = counts.users ? await findProjectSubUsers(user_id, project_id) : [];
       return res.status(400).json({
-        data: { counts },
-        message: `This project still has ${remaining.join(", ")}. Delete them first.`,
+        data: { counts, users },
+        message: `This project still has ${remaining.join(", ")}. Remove them first.`,
       });
     }
 
@@ -226,11 +236,15 @@ exports.projectSummary = async function (req, res, next) {
         message: "Project Not Found",
       });
     }
-    const counts = await countProjectResources(user_id, project_id);
+    const [counts, users] = await Promise.all([
+      countProjectResources(user_id, project_id),
+      findProjectSubUsers(user_id, project_id),
+    ]);
     res.status(200).json({
       data: {
         project,
         counts,
+        users,
         quotas: QUOTAS,
       },
       message: "Request Processed Successfully",

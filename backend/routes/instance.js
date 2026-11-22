@@ -3,6 +3,9 @@ const router = express.Router();
 const InstanceController = require("../controllers/InstanceController");
 const { AuthMiddleWare } = require("../middlewares/AuthMiddleWare");
 
+router.get("/flavors/:user_id", AuthMiddleWare, InstanceController.listFlavors);
+router.get("/images/:user_id", AuthMiddleWare, InstanceController.listImages);
+
 router.get(
   "/list/:user_id/:project_id",
   AuthMiddleWare,

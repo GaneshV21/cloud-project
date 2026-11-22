@@ -1,17 +1,23 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { message } from "antd";
+import { Dropdown, message, Modal } from "antd";
 import { useLocation } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
 import { CustomButton } from "../../../utils/custom-input";
-import { PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EnvironmentOutlined, PlusOutlined } from "@ant-design/icons";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import PageHeader from "../../../utils/page-header";
 import { getStatus, toDetail } from "../../../utils/common";
 import Drawer from "../../../utils/drawer";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
-import { NETWORK_LIST } from "../../../utils/api-endpoints";
+import {
+  NETWORK_CREATE,
+  NETWORK_DELETE,
+  NETWORK_LIST,
+  NETWORK_ZONES,
+} from "../../../utils/api-endpoints";
+import NetworkModal from "./NetworkModal";
 
 function Networks() {
   const [searchValue, setSearchValue] = useState("");
@@ -27,6 +33,19 @@ function Networks() {
   const [loading, setLoading] = useState(false);
   const [networkData, setNetworkData] = useState([]);
   const [networkCopyData, setNetworkCopyData] = useState([]);
+  const [zones, setZones] = useState([]);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [modal, contextHolder] = Modal.useModal();
+
+  const getZoneName = (zoneId) => zones.find((z) => z.zone_id === zoneId)?.name ?? zoneId;
+
+  const actionItems = [
+    { key: "delete", label: "Delete Network", icon: <DeleteOutlined />, danger: true },
+  ];
+
+  const onAction = (key, record) => {
+    if (key === "delete") deleteNetwork(record);
+  };
 
   const columns = [
     {
@@ -36,7 +55,12 @@ function Networks() {
       render: (item, record) => (
         <p
           className="text-sm text-gray-900 underline cursor-pointer"
-          onClick={() => setNetworkDetail({ data: toDetail(record), state: true })}
+          onClick={() =>
+            setNetworkDetail({
+              data: toDetail({ ...record, availability_zone: getZoneName(record.availability_zone) }),
+              state: true,
+            })
+          }
         >
           {item}
         </p>
@@ -47,6 +71,20 @@ function Networks() {
       dataIndex: "cidr",
       key: "cidr",
       render: (item) => <p className="text-sm text-gray-900">{item}</p>,
+    },
+    {
+      title: "Availability Zone",
+      dataIndex: "availability_zone",
+      key: "availability_zone",
+      render: (item) =>
+        item ? (
+          <span className="inline-flex items-center gap-1 px-2 py-[1px] rounded-md text-[12px] bg-[#EEF0FF] text-[#5142D4] font-medium">
+            <EnvironmentOutlined />
+            {getZoneName(item)}
+          </span>
+        ) : (
+          <span className="text-sm text-gray-500">-</span>
+        ),
     },
     {
       title: "Status",
@@ -66,8 +104,14 @@ function Networks() {
       title: "Actions",
       key: "actions",
       width: 60,
-      render: () => (
-        <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
+      render: (_, record) => (
+        <Dropdown
+          menu={{ items: actionItems, onClick: ({ key }) => onAction(key, record) }}
+          trigger={["click"]}
+          placement="bottomRight"
+        >
+          <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
+        </Dropdown>
       ),
     },
   ];
@@ -78,6 +122,7 @@ function Networks() {
 
   const createNetwork = (e) => {
     e.stopPropagation();
+    setCreateOpen(true);
   };
 
   // Networks of the project selected in the top bar
@@ -103,15 +148,61 @@ function Networks() {
   }, [fetchNetworks]);
 
   useEffect(() => {
+    if (!userId) return;
+    apiClient
+      .get(NETWORK_ZONES(userId))
+      .then((res) => setZones(res?.data?.data ?? []))
+      .catch((error) => message.error(getErrorMessage(error, "Couldn't load availability zones.")));
+  }, [userId]);
+
+  // Modal stays open (with the user's input) if the request fails
+  const saveNetwork = async (payload) => {
+    try {
+      const res = await apiClient.post(NETWORK_CREATE(userId, projectId), payload);
+      message.success(res?.data?.message || "Network created.");
+      setCreateOpen(false);
+      fetchNetworks();
+    } catch (error) {
+      message.error(getErrorMessage(error, "Couldn't create the network."));
+    }
+  };
+
+  // The backend refuses while instances still use the network, and says which ones
+  const deleteNetwork = (network) => {
+    modal.confirm({
+      title: `Delete "${network.name}"?`,
+      content: "This network will be removed. This can't be undone.",
+      okText: "Delete",
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const res = await apiClient.delete(
+            NETWORK_DELETE(userId, projectId, network.network_id)
+          );
+          message.success(res?.data?.message || "Network deleted.");
+          fetchNetworks();
+        } catch (error) {
+          modal.warning({
+            title: `"${network.name}" can't be deleted yet`,
+            content: getErrorMessage(error, "Couldn't delete the network."),
+            okText: "OK",
+          });
+        }
+      },
+    });
+  };
+
+  useEffect(() => {
     const search = searchValue.toLowerCase();
     setNetworkCopyData(
       networkData?.filter((item) =>
-        [item.name, item.cidr, item.status, item.gatewayip].some((value) =>
-          (value ?? "").toLowerCase().includes(search)
+        [item.name, item.cidr, item.status, item.gatewayip, getZoneName(item.availability_zone)].some(
+          (value) => (value ?? "").toLowerCase().includes(search)
         )
       ),
     );
-  }, [networkData, searchValue]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [networkData, searchValue, zones]);
 
   useEffect(() => {
     setPath(location.pathname);
@@ -119,6 +210,7 @@ function Networks() {
 
   return (
     <>
+      {contextHolder}
       <PageHeader
         pathname={path}
         title="Networks"
@@ -157,6 +249,15 @@ function Networks() {
           title={"Network Detail"}
           open={networkDetail?.state}
           onClose={onClose}
+        />
+      )}
+      {createOpen && (
+        <NetworkModal
+          open={createOpen}
+          zones={zones}
+          networks={networkData}
+          onClose={() => setCreateOpen(false)}
+          onSave={saveNetwork}
         />
       )}
     </>

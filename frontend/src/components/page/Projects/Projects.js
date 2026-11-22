@@ -155,34 +155,59 @@ function Projects() {
     }
   };
 
-  // Only an empty project can be deleted: check what's inside first
+  // Only an empty project with no users in it can be deleted: check what's inside first
   const deleteProject = async (project) => {
     let counts;
+    let projectUsers;
     try {
       const res = await apiClient.get(PROJECT_SUMMARY(userId, project.project_id));
       counts = res?.data?.data?.counts ?? {};
+      projectUsers = res?.data?.data?.users ?? [];
     } catch (error) {
       message.error(getErrorMessage(error, "Couldn't check the project's resources."));
       return;
     }
 
     const remaining = RESOURCES.filter((r) => counts[r.key] > 0);
-    if (remaining.length) {
+    if (remaining.length || projectUsers.length) {
       modal.warning({
         title: `"${project.name}" can't be deleted yet`,
         content: (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm text-[#535862]">
-              Delete these resources first, then try again:
-            </p>
-            <ul className="flex flex-col gap-1">
-              {remaining.map((r) => (
-                <li key={r.key} className="flex justify-between text-sm text-[#344054]">
-                  <span>{r.label}</span>
-                  <span className="font-semibold">{counts[r.key]}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="flex flex-col gap-3">
+            {remaining.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-[#535862]">Delete these resources first:</p>
+                <ul className="flex flex-col gap-1">
+                  {remaining.map((r) => (
+                    <li key={r.key} className="flex justify-between text-sm text-[#344054]">
+                      <span>{r.label}</span>
+                      <span className="font-semibold">{counts[r.key]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {projectUsers.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-[#535862]">
+                  Remove these users from the project (Remove User):
+                </p>
+                <ul className="flex flex-col gap-1 max-h-[160px] overflow-y-auto">
+                  {projectUsers.map((u) => (
+                    <li key={u.subuser_id} className="flex items-center gap-2 text-sm">
+                      <div
+                        className="h-5 w-5 shrink-0 rounded-md flex items-center justify-center text-white text-[10px] font-medium"
+                        style={{ backgroundColor: getAvatarColor(u.name) }}
+                      >
+                        {u.name?.[0]?.toUpperCase()}
+                      </div>
+                      <span className="text-[#344054] truncate">{u.name}</span>
+                      <span className="text-[#98A2B3] truncate">{u.email}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         ),
         okText: "OK",
