@@ -18,6 +18,8 @@ import Billing from "./components/page/Billing/Billing";
 import PATH from "../src/utils/Path";
 import PrivateRoutes from "./utils/private-routes";
 import RequireProject from "./utils/require-project";
+import RequireRoot from "./utils/require-root";
+import RequirePermission from "./utils/require-permission";
 import NotFoundPage from "./utils/not-found";
 import CreateInstance from "./pages/Instances/CreateInstance";
 function App() {
@@ -32,17 +34,54 @@ function App() {
               <Route path={PATH.Dashboard} element={<Dashboard />} />
               {/* Service pages: only reachable with a selected project */}
               <Route element={<RequireProject />}>
-                <Route path={PATH.Instances} element={<Instances />} />
-                <Route path={PATH.CreateInstance} element={<CreateInstance />} />
-                <Route path={PATH.Keypairs} element={<Keypairs />} />
-                <Route path={PATH.Volumes} element={<Volumes />} />
-                <Route path={PATH.Networks} element={<Networks />} />
-                <Route path={PATH.SecurityGroups} element={<SecurityGroups />} />
-                <Route path={PATH.SecurityGroupRules} element={<SecurityGroupRules />} />
+                {/* Each page also needs the matching permission in the person's role */}
+                <Route
+                  path={PATH.Instances}
+                  element={<RequirePermission module="instance"><Instances /></RequirePermission>}
+                />
+                <Route
+                  path={PATH.CreateInstance}
+                  element={
+                    <RequirePermission module="instance" action="create">
+                      <CreateInstance />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path={PATH.Keypairs}
+                  element={<RequirePermission module="keypair"><Keypairs /></RequirePermission>}
+                />
+                <Route
+                  path={PATH.Volumes}
+                  element={<RequirePermission module="volume"><Volumes /></RequirePermission>}
+                />
+                <Route
+                  path={PATH.Networks}
+                  element={<RequirePermission module="network"><Networks /></RequirePermission>}
+                />
+                <Route
+                  path={PATH.SecurityGroups}
+                  element={
+                    <RequirePermission module="security_group">
+                      <SecurityGroups />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path={PATH.SecurityGroupRules}
+                  element={
+                    <RequirePermission module="security_group">
+                      <SecurityGroupRules />
+                    </RequirePermission>
+                  }
+                />
               </Route>
               <Route path={PATH.Projects} element={<Projects />} />
-              <Route path={PATH.Users} element={<Users />} />
-              <Route path={PATH.Roles} element={<Roles />} />
+              {/* IAM: the account's root user only */}
+              <Route element={<RequireRoot />}>
+                <Route path={PATH.Users} element={<Users />} />
+                <Route path={PATH.Roles} element={<Roles />} />
+              </Route>
               <Route path={PATH.Profile} element={<Profile />} />
               <Route path={PATH.Billing} element={<Billing />} />
             </Route>

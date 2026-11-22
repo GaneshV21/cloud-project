@@ -33,6 +33,7 @@ import {
 import VolumeModal from "./VolumeModal";
 import ExtendVolumeModal from "./ExtendVolumeModal";
 import AttachmentsModal from "./AttachmentsModal";
+import { usePermissions } from "../../../utils/use-permissions";
 
 function Volumes() {
   const [searchValue, setSearchValue] = useState("");
@@ -42,7 +43,7 @@ function Volumes() {
     state: false,
   });
   const location = useLocation();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const currentProject = useSelector((state) => state.project.currentProject);
   const projectId = currentProject?.project_id;
   const [loading, setLoading] = useState(false);
@@ -57,16 +58,26 @@ function Volumes() {
   // volume_id whose attachments are open (read from the list so it stays current)
   const [attachmentsFor, setAttachmentsFor] = useState(null);
   const [modal, contextHolder] = Modal.useModal();
+  const { can } = usePermissions();
+  const canUpdate = can("volume", "update");
+  const canDelete = can("volume", "delete");
 
   const getZoneName = (zoneId) => zones.find((z) => z.zone_id === zoneId)?.name ?? zoneId;
   const getTypeName = (typeId) => volumeTypes.find((t) => t.type_id === typeId)?.name ?? typeId;
 
+  // Actions depend on the person's role in the project
   const actionItems = [
-    { key: "edit", label: "Edit Volume", icon: <EditOutlined /> },
-    { key: "extend", label: "Extend Volume", icon: <ArrowsAltOutlined /> },
-    { key: "attachments", label: "Manage Attachments", icon: <LinkOutlined /> },
-    { type: "divider" },
-    { key: "delete", label: "Delete Volume", icon: <DeleteOutlined />, danger: true },
+    ...(canUpdate
+      ? [
+          { key: "edit", label: "Edit Volume", icon: <EditOutlined /> },
+          { key: "extend", label: "Extend Volume", icon: <ArrowsAltOutlined /> },
+          { key: "attachments", label: "Manage Attachments", icon: <LinkOutlined /> },
+        ]
+      : []),
+    ...(canUpdate && canDelete ? [{ type: "divider" }] : []),
+    ...(canDelete
+      ? [{ key: "delete", label: "Delete Volume", icon: <DeleteOutlined />, danger: true }]
+      : []),
   ];
 
   const onAction = (key, record) => {
@@ -174,7 +185,7 @@ function Volumes() {
         </Dropdown>
       ),
     },
-  ];
+  ].filter((column) => column.key !== "actions" || actionItems.length);
 
   const onClose = () => {
     setVolumeDetail({ data: {}, state: false });
@@ -187,13 +198,13 @@ function Volumes() {
 
   // Volumes of the project selected in the top bar
   const fetchVolumes = useCallback(async () => {
-    if (!userId || !projectId) {
+    if (!accountId || !projectId) {
       setVolumeData([]);
       return;
     }
     setLoading(true);
     try {
-      const res = await apiClient.get(VOLUME_LIST(userId, projectId));
+      const res = await apiClient.get(VOLUME_LIST(accountId, projectId));
       setVolumeData(res?.data?.data ?? []);
     } catch (error) {
       setVolumeData([]);
@@ -201,7 +212,7 @@ function Volumes() {
     } finally {
       setLoading(false);
     }
-  }, [userId, projectId]);
+  }, [accountId, projectId]);
 
   useEffect(() => {
     fetchVolumes();
@@ -209,8 +220,8 @@ function Volumes() {
 
   // Volume types and zones (same for every project)
   useEffect(() => {
-    if (!userId) return;
-    Promise.all([apiClient.get(VOLUME_TYPES(userId)), apiClient.get(NETWORK_ZONES(userId))])
+    if (!accountId) return;
+    Promise.all([apiClient.get(VOLUME_TYPES(accountId)), apiClient.get(NETWORK_ZONES(accountId))])
       .then(([typeRes, zoneRes]) => {
         setVolumeTypes(typeRes?.data?.data ?? []);
         setZones(zoneRes?.data?.data ?? []);
@@ -218,16 +229,16 @@ function Volumes() {
       .catch((error) =>
         message.error(getErrorMessage(error, "Couldn't load volume types and zones."))
       );
-  }, [userId]);
+  }, [accountId]);
 
   // Instances a volume can be attached to
   useEffect(() => {
-    if (!userId || !projectId) return;
+    if (!accountId || !projectId) return;
     apiClient
-      .get(INSTANCE_LIST(userId, projectId))
+      .get(INSTANCE_LIST(accountId, projectId))
       .then((res) => setInstances(res?.data?.data ?? []))
       .catch(() => setInstances([]));
-  }, [userId, projectId]);
+  }, [accountId, projectId]);
 
   // Modals stay open (with the user's input) if a request fails
   const saveVolume = async (payload) => {
@@ -235,10 +246,10 @@ function Volumes() {
       const res =
         volumeModal.mode === "edit"
           ? await apiClient.put(
-              VOLUME_UPDATE(userId, projectId, volumeModal.volume.volume_id),
+              VOLUME_UPDATE(accountId, projectId, volumeModal.volume.volume_id),
               payload
             )
-          : await apiClient.post(VOLUME_CREATE(userId, projectId), payload);
+          : await apiClient.post(VOLUME_CREATE(accountId, projectId), payload);
       message.success(res?.data?.message || "Volume saved.");
       setVolumeModal(null);
       fetchVolumes();
@@ -250,7 +261,7 @@ function Volumes() {
   const saveExtend = async (size) => {
     try {
       const res = await apiClient.put(
-        VOLUME_EXTEND(userId, projectId, extendVolume.volume_id),
+        VOLUME_EXTEND(accountId, projectId, extendVolume.volume_id),
         { size }
       );
       message.success(res?.data?.message || "Volume extended.");
@@ -263,7 +274,7 @@ function Volumes() {
 
   const attachVolume = async (instanceId) => {
     try {
-      const res = await apiClient.put(VOLUME_ATTACH(userId, projectId, attachmentsFor), {
+      const res = await apiClient.put(VOLUME_ATTACH(accountId, projectId, attachmentsFor), {
         instance_id: instanceId,
       });
       message.success(res?.data?.message || "Volume attached.");
@@ -276,7 +287,7 @@ function Volumes() {
 
   const detachVolume = async () => {
     try {
-      const res = await apiClient.put(VOLUME_DETACH(userId, projectId, attachmentsFor));
+      const res = await apiClient.put(VOLUME_DETACH(accountId, projectId, attachmentsFor));
       message.success(res?.data?.message || "Volume detached.");
       await fetchVolumes();
     } catch (error) {
@@ -286,6 +297,13 @@ function Volumes() {
 
   // Attached volumes must be detached first (the backend enforces this too)
   const deleteVolume = (volume) => {
+    if (volume.attached_to && !canUpdate) {
+      modal.info({
+        title: `"${volume.name}" is attached to ${volume.attached_to_name || "an instance"}`,
+        content: "It has to be detached before it can be deleted. Your role can't detach volumes.",
+      });
+      return;
+    }
     if (volume.attached_to) {
       modal.confirm({
         title: `"${volume.name}" is attached to ${volume.attached_to_name || "an instance"}`,
@@ -303,7 +321,7 @@ function Volumes() {
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          const res = await apiClient.delete(VOLUME_DELETE(userId, projectId, volume.volume_id));
+          const res = await apiClient.delete(VOLUME_DELETE(accountId, projectId, volume.volume_id));
           message.success(res?.data?.message || "Volume deleted.");
         } catch (error) {
           message.error(getErrorMessage(error, "Couldn't delete the volume."));
@@ -348,12 +366,14 @@ function Volumes() {
         }
       >
         <SearchInput value={searchValue} setSearchValue={setSearchValue} />
-        <CustomButton
-          label="Create Volume"
-          icon={<PlusOutlined />}
-          onClick={createVolume}
-          disabled={!projectId}
-        />
+        {can("volume", "create") && (
+          <CustomButton
+            label="Create Volume"
+            icon={<PlusOutlined />}
+            onClick={createVolume}
+            disabled={!projectId}
+          />
+        )}
       </PageHeader>
       <div className="mt-5">
         <CustomTable

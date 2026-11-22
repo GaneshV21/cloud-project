@@ -40,7 +40,14 @@ const Signup = () => {
         password: password.value,
       };
       const data = await axios.post(SIGNUP, payload);
-      message.success(data?.data?.message);
+      const accountId = data?.data?.data?.account_id;
+      // Sub-users log in with this number, so show it right away
+      message.success(
+        accountId
+          ? `Account created. Your account ID is ${accountId}.`
+          : data?.data?.message,
+        8
+      );
     } catch (error) {
       message.error(error?.message);
     } finally {

@@ -4,7 +4,7 @@ const ProjectSchema = new mongoose.Schema({
   project_id: { type: String, required: true, index: { unique: true } },
   name: { type: String },
   description: { type: String },
-  user_id: { type: String },
+  account_id: { type: String },
   createdAt: { type: Date, default: Date.now },
 });
 

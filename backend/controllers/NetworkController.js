@@ -65,9 +65,9 @@ exports.listZones = async function (req, res, next) {
 
 exports.listNetwork = async function (req, res, next) {
   try {
-    let { user_id, project_id } = req.params;
-    if (!(await findUserProject(user_id, project_id))) return projectNotFound(res);
-    const networkList = await Network.find({ user_id, project_id }).sort({ createdAt: 1 });
+    let { account_id, project_id } = req.params;
+    if (!(await findUserProject(account_id, project_id))) return projectNotFound(res);
+    const networkList = await Network.find({ account_id, project_id }).sort({ createdAt: 1 });
     res.status(200).json({
       data: networkList,
       quota: QUOTAS.networks,
@@ -80,9 +80,9 @@ exports.listNetwork = async function (req, res, next) {
 
 exports.createNetwork = async function (req, res, next) {
   try {
-    let { user_id, project_id } = req.params;
-    if (!(await findUserProject(user_id, project_id))) return projectNotFound(res);
-    if ((await Network.countDocuments({ user_id, project_id })) >= QUOTAS.networks) {
+    let { account_id, project_id } = req.params;
+    if (!(await findUserProject(account_id, project_id))) return projectNotFound(res);
+    if ((await Network.countDocuments({ account_id, project_id })) >= QUOTAS.networks) {
       return quotaExceeded(res, `a project can have up to ${QUOTAS.networks} networks.`);
     }
 
@@ -101,7 +101,7 @@ exports.createNetwork = async function (req, res, next) {
     if (cidrError) return badRequest(res, cidrError);
 
     // Names are unique in the project, and ranges can't overlap
-    const existing = await Network.find({ user_id, project_id }, { name: 1, cidr: 1 });
+    const existing = await Network.find({ account_id, project_id }, { name: 1, cidr: 1 });
     if (existing.some((n) => n.name?.toLowerCase() === name.toLowerCase())) {
       return badRequest(res, "A network with this name already exists");
     }
@@ -116,7 +116,7 @@ exports.createNetwork = async function (req, res, next) {
     const networkCreate = await createWithUniqueId((network_id) =>
       Network.create({
         network_id,
-        user_id,
+        account_id,
         project_id,
         name,
         cidr,
@@ -137,8 +137,8 @@ exports.createNetwork = async function (req, res, next) {
 
 exports.getNetwork = async function (req, res, next) {
   try {
-    let { user_id, project_id, network_id } = req.params;
-    const networkGet = await Network.findOne({ user_id, project_id, network_id });
+    let { account_id, project_id, network_id } = req.params;
+    const networkGet = await Network.findOne({ account_id, project_id, network_id });
     if (!networkGet) {
       return res.status(404).json({
         data: {},
@@ -156,8 +156,8 @@ exports.getNetwork = async function (req, res, next) {
 
 exports.deleteNetwork = async function (req, res, next) {
   try {
-    let { user_id, project_id, network_id } = req.params;
-    const network = await Network.findOne({ user_id, project_id, network_id });
+    let { account_id, project_id, network_id } = req.params;
+    const network = await Network.findOne({ account_id, project_id, network_id });
     if (!network) {
       return res.status(404).json({
         data: {},
@@ -165,7 +165,7 @@ exports.deleteNetwork = async function (req, res, next) {
       });
     }
     // Instances on the network have to go first
-    const instances = await Instance.find({ user_id, project_id, network_id }, { name: 1 });
+    const instances = await Instance.find({ account_id, project_id, network_id }, { name: 1 });
     if (instances.length) {
       const names = instances.map((i) => i.name);
       return res.status(400).json({
@@ -175,7 +175,7 @@ exports.deleteNetwork = async function (req, res, next) {
         } (${names.join(", ")}). Delete them first.`,
       });
     }
-    const networkDelete = await Network.deleteOne({ user_id, project_id, network_id });
+    const networkDelete = await Network.deleteOne({ account_id, project_id, network_id });
     res.status(200).json({
       data: networkDelete,
       message: "Deleted Successfully",

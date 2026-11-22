@@ -53,7 +53,7 @@ const buildProjectRoles = async (owner_id, projects) => {
   }
 
   const ownProjects = await Project.find(
-    { user_id: owner_id, project_id: { $in: [...seen] } },
+    { account_id: owner_id, project_id: { $in: [...seen] } },
     { project_id: 1, name: 1 },
   );
   const nameById = Object.fromEntries(ownProjects.map((p) => [p.project_id, p.name]));

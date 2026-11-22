@@ -11,7 +11,7 @@ const SecurityGroupRuleSchema = new mongoose.Schema({
   // Port or range for TCP rules ("22", "8000-8080"); empty for ICMP
   port: { type: String, default: "" },
   cidr: { type: String, required: true },
-  user_id: { type: String },
+  account_id: { type: String },
   project_id: { type: String },
   createdAt: { type: Date, default: Date.now },
 });

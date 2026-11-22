@@ -1,48 +1,56 @@
 const express = require("express");
 const router = express.Router();
 const VolumeController = require("../controllers/VolumeController");
-const { AuthMiddleWare } = require("../middlewares/AuthMiddleWare");
+const { AuthMiddleWare, requirePermission } = require("../middlewares/AuthMiddleWare");
 
 // Volume types (not tied to a project)
-router.get("/types/:user_id", AuthMiddleWare, VolumeController.listVolumeTypes);
+router.get("/types/:account_id", AuthMiddleWare, VolumeController.listVolumeTypes);
 router.get(
-  "/list/:user_id/:project_id",
+  "/list/:account_id/:project_id",
   AuthMiddleWare,
+  requirePermission("volume", "read"),
   VolumeController.listVolume,
 );
 router.post(
-  "/create/:user_id/:project_id",
+  "/create/:account_id/:project_id",
   AuthMiddleWare,
+  requirePermission("volume", "create"),
   VolumeController.createVolume,
 );
 router.get(
-  "/get/:user_id/:project_id/:volume_id",
+  "/get/:account_id/:project_id/:volume_id",
   AuthMiddleWare,
+  requirePermission("volume", "read"),
   VolumeController.getVolume,
 );
 router.put(
-  "/update/:user_id/:project_id/:volume_id",
+  "/update/:account_id/:project_id/:volume_id",
   AuthMiddleWare,
+  requirePermission("volume", "update"),
   VolumeController.updateVolume,
 );
 router.put(
-  "/extend/:user_id/:project_id/:volume_id",
+  "/extend/:account_id/:project_id/:volume_id",
   AuthMiddleWare,
+  requirePermission("volume", "update"),
   VolumeController.extendVolume,
 );
 router.put(
-  "/attach/:user_id/:project_id/:volume_id",
+  "/attach/:account_id/:project_id/:volume_id",
   AuthMiddleWare,
+  requirePermission("volume", "update"),
   VolumeController.attachVolume,
 );
 router.put(
-  "/detach/:user_id/:project_id/:volume_id",
+  "/detach/:account_id/:project_id/:volume_id",
   AuthMiddleWare,
+  requirePermission("volume", "update"),
   VolumeController.detachVolume,
 );
 router.delete(
-  "/delete/:user_id/:project_id/:volume_id",
+  "/delete/:account_id/:project_id/:volume_id",
   AuthMiddleWare,
+  requirePermission("volume", "delete"),
   VolumeController.deleteVolume,
 );
 

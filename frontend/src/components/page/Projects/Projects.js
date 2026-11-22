@@ -53,7 +53,7 @@ function Projects() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const {
     projects: projectData,
     currentProject,
@@ -64,6 +64,8 @@ function Projects() {
   const [projectModal, setProjectModal] = useState(null);
   const usersLoaded = useSelector((state) => state.users.loaded);
   const [modal, contextHolder] = Modal.useModal();
+  // Sub-users can only pick from the projects they were given
+  const isSuperuser = useSelector((state) => state.auth.user?.is_superuser) !== false;
   // Service page the user was sent here from (by RequireProject), e.g. "/compute/instances"
   const redirectTo = location.state?.from;
 
@@ -73,26 +75,26 @@ function Projects() {
   };
 
   const fetchProjects = useCallback(async () => {
-    if (!userId) return;
+    if (!accountId) return;
     setLoading(true);
     try {
-      await dispatch(loadProjects(userId));
+      await dispatch(loadProjects(accountId));
     } catch (error) {
       message.error(getErrorMessage(error, "Couldn't load projects."));
     } finally {
       setLoading(false);
     }
-  }, [dispatch, userId]);
+  }, [dispatch, accountId]);
 
   // The backend updates users' project_roles on rename/delete: refresh them if already loaded
   const refreshUsers = () => {
-    if (usersLoaded) dispatch(loadUsers(userId)).catch(() => {});
+    if (usersLoaded) dispatch(loadUsers(accountId)).catch(() => {});
   };
 
   const chooseProject = async (project) => {
     if (project.project_id === currentProject?.project_id) return;
     try {
-      await dispatch(selectProject(userId, project));
+      await dispatch(selectProject(accountId, project));
     } catch (error) {
       message.error(getErrorMessage(error, "Couldn't select the project."));
     }
@@ -109,14 +111,14 @@ function Projects() {
     try {
       if (projectModal.mode === "edit") {
         const original = projectModal.project;
-        const res = await apiClient.put(PROJECT_UPDATE(userId, original.project_id), payload);
+        const res = await apiClient.put(PROJECT_UPDATE(accountId, original.project_id), payload);
         const updated = res?.data?.data ?? { ...original, ...payload };
         // Also renames it in the top-bar switcher if it's the current project
         dispatch(upsertProject(updated));
         if (original.name !== updated.name) refreshUsers();
         message.success(res?.data?.message || "Project updated.");
       } else {
-        const res = await apiClient.post(PROJECT_CREATE(userId), payload);
+        const res = await apiClient.post(PROJECT_CREATE(accountId), payload);
         message.success(res?.data?.message || "Project created.");
         // Reload: if this is the only project, the backend makes it the current one
         await fetchProjects();
@@ -160,7 +162,7 @@ function Projects() {
     let counts;
     let projectUsers;
     try {
-      const res = await apiClient.get(PROJECT_SUMMARY(userId, project.project_id));
+      const res = await apiClient.get(PROJECT_SUMMARY(accountId, project.project_id));
       counts = res?.data?.data?.counts ?? {};
       projectUsers = res?.data?.data?.users ?? [];
     } catch (error) {
@@ -222,7 +224,7 @@ function Projects() {
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          const res = await apiClient.delete(PROJECT_DELETE(userId, project.project_id));
+          const res = await apiClient.delete(PROJECT_DELETE(accountId, project.project_id));
           message.success(res?.data?.message || "Project deleted.");
           // Users lose their access to it
           refreshUsers();
@@ -249,13 +251,19 @@ function Projects() {
       <PageHeader
         pathname={path}
         title="My Projects"
-        description="Manage your projects and access resources, members and settings."
+        description={
+          isSuperuser
+            ? "Manage your projects and access resources, members and settings."
+            : "Projects you've been given access to. Pick one to work in."
+        }
       >
-        <CustomButton
-          label="Create Project"
-          icon={<PlusOutlined />}
-          onClick={createProject}
-        />
+        {isSuperuser && (
+          <CustomButton
+            label="Create Project"
+            icon={<PlusOutlined />}
+            onClick={createProject}
+          />
+        )}
       </PageHeader>
 
       {loading && (
@@ -272,7 +280,9 @@ function Projects() {
           <div className="text-center">
             <p className="text-[16px] font-semibold text-[#101828]">No projects yet</p>
             <p className="text-sm text-[#667085]">
-              Use Create Project above to add your first project.
+              {isSuperuser
+                ? "Use Create Project above to add your first project."
+                : "Ask your account owner to give you access to a project."}
             </p>
           </div>
         </div>
@@ -324,6 +334,7 @@ function Projects() {
                     Created: {formatDate(item.createdAt)}
                   </p>
                 </div>
+                {isSuperuser && (
                 <Dropdown
                   menu={{
                     items: menuItems,
@@ -340,6 +351,7 @@ function Projects() {
                     onClick={(e) => e.stopPropagation()}
                   />
                 </Dropdown>
+                )}
               </div>
 
 

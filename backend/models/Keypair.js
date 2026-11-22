@@ -6,7 +6,7 @@ const KeypairSchema = new mongoose.Schema({
   type: { type: String, required: true },
   fingerprint: { type: String, default: "" },
   public_key: { type: String, default: "" },
-  user_id: { type: String },
+  account_id: { type: String },
   project_id: { type: String },
 });
 

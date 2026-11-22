@@ -1,18 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { message } from "antd";
+import { Dropdown, message, Modal } from "antd";
 import { useLocation, useNavigate } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
 import { CustomButton } from "../../../utils/custom-input";
-import { PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import PageHeader from "../../../utils/page-header";
 import { getStatus, toDetail } from "../../../utils/common";
 import Drawer from "../../../utils/drawer";
 import PATH from "../../../utils/Path";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
-import { INSTANCE_LIST } from "../../../utils/api-endpoints";
+import { INSTANCE_DELETE, INSTANCE_LIST } from "../../../utils/api-endpoints";
+import { usePermissions } from "../../../utils/use-permissions";
 
 function Instances() {
   const navigate = useNavigate();
@@ -23,12 +24,42 @@ function Instances() {
     state: false,
   });
   const location = useLocation();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const currentProject = useSelector((state) => state.project.currentProject);
   const projectId = currentProject?.project_id;
   const [loading, setLoading] = useState(false);
   const [instanceData, setInstanceData] = useState([]);
   const [instanceCopyData, setInstanceCopyData] = useState([]);
+  const [modal, contextHolder] = Modal.useModal();
+  const { can } = usePermissions();
+
+  // Actions depend on the person's role in the project
+  const actionItems = [
+    can("instance", "delete") && {
+      key: "delete",
+      label: "Delete Instance",
+      icon: <DeleteOutlined />,
+      danger: true,
+    },
+  ].filter(Boolean);
+
+  const deleteInstance = (record) => {
+    modal.confirm({
+      title: `Delete "${record.name}"?`,
+      content: "The instance will be removed and its volumes detached. This can't be undone.",
+      okText: "Delete",
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const res = await apiClient.delete(INSTANCE_DELETE(accountId, projectId, record.instance_id));
+          message.success(res?.data?.message || "Instance deleted.");
+        } catch (error) {
+          message.error(getErrorMessage(error, "Couldn't delete the instance."));
+        }
+        fetchInstances();
+      },
+    });
+  };
 
   const columns = [
     {
@@ -80,11 +111,20 @@ function Instances() {
       title: "Actions",
       key: "actions",
       width: 60,
-      render: () => (
-        <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
+      render: (_, record) => (
+        <Dropdown
+          menu={{
+            items: actionItems,
+            onClick: ({ key }) => key === "delete" && deleteInstance(record),
+          }}
+          trigger={["click"]}
+          placement="bottomRight"
+        >
+          <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
+        </Dropdown>
       ),
     },
-  ];
+  ].filter((column) => column.key !== "actions" || actionItems.length);
 
   const onClose = () => {
     setInstanceDetail({ data: {}, state: false });
@@ -96,13 +136,13 @@ function Instances() {
 
   // Instances of the project selected in the top bar
   const fetchInstances = useCallback(async () => {
-    if (!userId || !projectId) {
+    if (!accountId || !projectId) {
       setInstanceData([]);
       return;
     }
     setLoading(true);
     try {
-      const res = await apiClient.get(INSTANCE_LIST(userId, projectId));
+      const res = await apiClient.get(INSTANCE_LIST(accountId, projectId));
       setInstanceData(res?.data?.data ?? []);
     } catch (error) {
       setInstanceData([]);
@@ -110,7 +150,7 @@ function Instances() {
     } finally {
       setLoading(false);
     }
-  }, [userId, projectId]);
+  }, [accountId, projectId]);
 
   useEffect(() => {
     fetchInstances();
@@ -133,6 +173,7 @@ function Instances() {
 
   return (
     <>
+      {contextHolder}
       <PageHeader
         pathname={path}
         title="Instances"
@@ -143,12 +184,14 @@ function Instances() {
         }
       >
         <SearchInput value={searchValue} setSearchValue={setSearchValue} />
-        <CustomButton
-          label="Create Instance"
-          icon={<PlusOutlined />}
-          onClick={createInstance}
-          disabled={!projectId}
-        />
+        {can("instance", "create") && (
+          <CustomButton
+            label="Create Instance"
+            icon={<PlusOutlined />}
+            onClick={createInstance}
+            disabled={!projectId}
+          />
+        )}
       </PageHeader>
       <div className="mt-5">
         <CustomTable

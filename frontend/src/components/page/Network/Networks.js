@@ -18,6 +18,7 @@ import {
   NETWORK_ZONES,
 } from "../../../utils/api-endpoints";
 import NetworkModal from "./NetworkModal";
+import { usePermissions } from "../../../utils/use-permissions";
 
 function Networks() {
   const [searchValue, setSearchValue] = useState("");
@@ -27,7 +28,7 @@ function Networks() {
     state: false,
   });
   const location = useLocation();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const currentProject = useSelector((state) => state.project.currentProject);
   const projectId = currentProject?.project_id;
   const [loading, setLoading] = useState(false);
@@ -36,12 +37,19 @@ function Networks() {
   const [zones, setZones] = useState([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [modal, contextHolder] = Modal.useModal();
+  const { can } = usePermissions();
 
   const getZoneName = (zoneId) => zones.find((z) => z.zone_id === zoneId)?.name ?? zoneId;
 
+  // Actions depend on the person's role in the project
   const actionItems = [
-    { key: "delete", label: "Delete Network", icon: <DeleteOutlined />, danger: true },
-  ];
+    can("network", "delete") && {
+      key: "delete",
+      label: "Delete Network",
+      icon: <DeleteOutlined />,
+      danger: true,
+    },
+  ].filter(Boolean);
 
   const onAction = (key, record) => {
     if (key === "delete") deleteNetwork(record);
@@ -114,7 +122,7 @@ function Networks() {
         </Dropdown>
       ),
     },
-  ];
+  ].filter((column) => column.key !== "actions" || actionItems.length);
 
   const onClose = () => {
     setNetworkDetail({ data: {}, state: false });
@@ -127,13 +135,13 @@ function Networks() {
 
   // Networks of the project selected in the top bar
   const fetchNetworks = useCallback(async () => {
-    if (!userId || !projectId) {
+    if (!accountId || !projectId) {
       setNetworkData([]);
       return;
     }
     setLoading(true);
     try {
-      const res = await apiClient.get(NETWORK_LIST(userId, projectId));
+      const res = await apiClient.get(NETWORK_LIST(accountId, projectId));
       setNetworkData(res?.data?.data ?? []);
     } catch (error) {
       setNetworkData([]);
@@ -141,24 +149,24 @@ function Networks() {
     } finally {
       setLoading(false);
     }
-  }, [userId, projectId]);
+  }, [accountId, projectId]);
 
   useEffect(() => {
     fetchNetworks();
   }, [fetchNetworks]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!accountId) return;
     apiClient
-      .get(NETWORK_ZONES(userId))
+      .get(NETWORK_ZONES(accountId))
       .then((res) => setZones(res?.data?.data ?? []))
       .catch((error) => message.error(getErrorMessage(error, "Couldn't load availability zones.")));
-  }, [userId]);
+  }, [accountId]);
 
   // Modal stays open (with the user's input) if the request fails
   const saveNetwork = async (payload) => {
     try {
-      const res = await apiClient.post(NETWORK_CREATE(userId, projectId), payload);
+      const res = await apiClient.post(NETWORK_CREATE(accountId, projectId), payload);
       message.success(res?.data?.message || "Network created.");
       setCreateOpen(false);
       fetchNetworks();
@@ -177,7 +185,7 @@ function Networks() {
       onOk: async () => {
         try {
           const res = await apiClient.delete(
-            NETWORK_DELETE(userId, projectId, network.network_id)
+            NETWORK_DELETE(accountId, projectId, network.network_id)
           );
           message.success(res?.data?.message || "Network deleted.");
           fetchNetworks();
@@ -221,12 +229,14 @@ function Networks() {
         }
       >
         <SearchInput value={searchValue} setSearchValue={setSearchValue} />
-        <CustomButton
-          label="Create Network"
-          icon={<PlusOutlined />}
-          onClick={createNetwork}
-          disabled={!projectId}
-        />
+        {can("network", "create") && (
+          <CustomButton
+            label="Create Network"
+            icon={<PlusOutlined />}
+            onClick={createNetwork}
+            disabled={!projectId}
+          />
+        )}
       </PageHeader>
       <div className="mt-5">
         <CustomTable

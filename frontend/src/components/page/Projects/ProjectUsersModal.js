@@ -31,7 +31,7 @@ const Label = ({ children }) => (
 // mode: "assign" | "remove"
 function ProjectUsersModal({ open, mode, project, onClose }) {
   const dispatch = useDispatch();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const { users, loaded: usersLoaded } = useSelector((state) => state.users);
   const roles = useSelector((state) => state.roles.roles);
   const [selectedUsers, setSelectedUsers] = useState([]);
@@ -40,8 +40,8 @@ function ProjectUsersModal({ open, mode, project, onClose }) {
 
   // Sub-users come from the API; load them if the Users page hasn't yet
   useEffect(() => {
-    if (open && !usersLoaded) dispatch(loadUsers(userId)).catch(() => {});
-  }, [open, usersLoaded, userId, dispatch]);
+    if (open && !usersLoaded) dispatch(loadUsers(accountId)).catch(() => {});
+  }, [open, usersLoaded, accountId, dispatch]);
 
   const isAssign = mode === "assign";
   const projectName = project?.name;
@@ -64,7 +64,7 @@ function ProjectUsersModal({ open, mode, project, onClose }) {
       targets.map((user) => {
         const others = user.projects.filter((p) => p.project_id !== projectId);
         const projects = isAssign ? [...others, { project_id: projectId, roleId }] : others;
-        return dispatch(saveUserAccess(userId, user.subuser_id, projects));
+        return dispatch(saveUserAccess(accountId, user.subuser_id, projects));
       })
     );
     setSaving(false);

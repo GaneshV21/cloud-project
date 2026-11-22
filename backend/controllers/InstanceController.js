@@ -32,9 +32,9 @@ exports.listImages = async function (req, res, next) {
 
 exports.listInstance = async function (req, res, next) {
   try {
-    let { user_id, project_id } = req.params;
-    if (!(await findUserProject(user_id, project_id))) return projectNotFound(res);
-    const instanceList = await Instance.find({ user_id, project_id });
+    let { account_id, project_id } = req.params;
+    if (!(await findUserProject(account_id, project_id))) return projectNotFound(res);
+    const instanceList = await Instance.find({ account_id, project_id });
     res.status(200).json({
       data: instanceList,
       quota: QUOTAS.instances,
@@ -47,9 +47,9 @@ exports.listInstance = async function (req, res, next) {
 
 exports.createInstance = async function (req, res, next) {
   try {
-    let { user_id, project_id } = req.params;
-    if (!(await findUserProject(user_id, project_id))) return projectNotFound(res);
-    if ((await Instance.countDocuments({ user_id, project_id })) >= QUOTAS.instances) {
+    let { account_id, project_id } = req.params;
+    if (!(await findUserProject(account_id, project_id))) return projectNotFound(res);
+    if ((await Instance.countDocuments({ account_id, project_id })) >= QUOTAS.instances) {
       return quotaExceeded(res, `a project can have up to ${QUOTAS.instances} instances.`);
     }
     const name = req.body.name?.trim();
@@ -75,7 +75,7 @@ exports.createInstance = async function (req, res, next) {
     if (!securitygroup_ids.length) return badRequest(res, "Select at least one security group");
 
     // Everything chosen must belong to this project
-    const scope = { user_id, project_id };
+    const scope = { account_id, project_id };
     const [network, keypair, securityGroupCount, nameTaken] = await Promise.all([
       Network.findOne({ ...scope, network_id }),
       Keypair.findOne({ ...scope, keypair_id }),
@@ -99,7 +99,7 @@ exports.createInstance = async function (req, res, next) {
     const instanceCreate = await createWithUniqueId((instance_id) =>
       Instance.create({
         instance_id,
-        user_id,
+        account_id,
         project_id,
         name,
         status: "Running",
@@ -129,8 +129,8 @@ exports.createInstance = async function (req, res, next) {
 
 exports.getInstance = async function (req, res, next) {
   try {
-    let { user_id, project_id, instance_id } = req.params;
-    const instanceGet = await Instance.findOne({ user_id, project_id, instance_id });
+    let { account_id, project_id, instance_id } = req.params;
+    const instanceGet = await Instance.findOne({ account_id, project_id, instance_id });
     if (!instanceGet) {
       return res.status(404).json({
         data: {},
@@ -148,16 +148,16 @@ exports.getInstance = async function (req, res, next) {
 
 exports.deleteInstance = async function (req, res, next) {
   try {
-    let { user_id, project_id, instance_id } = req.params;
+    let { account_id, project_id, instance_id } = req.params;
     const instanceDelete = await Instance.deleteOne({
-      user_id,
+      account_id,
       project_id,
       instance_id,
     });
     // Its volumes are detached, not deleted
     if (instanceDelete.deletedCount) {
       await Volume.updateMany(
-        { user_id, project_id, attached_to: instance_id },
+        { account_id, project_id, attached_to: instance_id },
         { status: "Available", attached_to: "", device: "" },
       );
     }

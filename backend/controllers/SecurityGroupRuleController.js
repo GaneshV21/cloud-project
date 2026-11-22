@@ -9,8 +9,8 @@ const {
 } = require("../utils/security-group-options");
 
 // The security group in the URL must belong to this user and project
-const findSecurityGroup = (user_id, project_id, securitygroup_id) =>
-  SecurityGroup.exists({ user_id, project_id, securitygroup_id });
+const findSecurityGroup = (account_id, project_id, securitygroup_id) =>
+  SecurityGroup.exists({ account_id, project_id, securitygroup_id });
 
 const securityGroupNotFound = (res) =>
   res.status(404).json({ data: {}, message: "Security Group Not Found" });
@@ -25,12 +25,12 @@ exports.listRuleProtocols = async function (req, res) {
 
 exports.listRule = async function (req, res, next) {
   try {
-    let { user_id, project_id, securitygroup_id } = req.params;
-    if (!(await findSecurityGroup(user_id, project_id, securitygroup_id))) {
+    let { account_id, project_id, securitygroup_id } = req.params;
+    if (!(await findSecurityGroup(account_id, project_id, securitygroup_id))) {
       return securityGroupNotFound(res);
     }
     const ruleList = await SecurityGroupRule.find(
-      { user_id, project_id, security_group_id: securitygroup_id },
+      { account_id, project_id, security_group_id: securitygroup_id },
       { __v: 0 },
     ).sort({ createdAt: 1 });
     res.status(200).json({
@@ -45,16 +45,16 @@ exports.listRule = async function (req, res, next) {
 
 exports.createRule = async function (req, res, next) {
   try {
-    let { user_id, project_id, securitygroup_id } = req.params;
-    if (!(await findSecurityGroup(user_id, project_id, securitygroup_id))) {
+    let { account_id, project_id, securitygroup_id } = req.params;
+    if (!(await findSecurityGroup(account_id, project_id, securitygroup_id))) {
       return securityGroupNotFound(res);
     }
     const { error, rule } = validateRule(req.body);
     if (error) return res.status(400).json({ data: {}, message: error });
 
     const [groupRules, projectRules] = await Promise.all([
-      SecurityGroupRule.countDocuments({ user_id, project_id, security_group_id: securitygroup_id }),
-      SecurityGroupRule.countDocuments({ user_id, project_id }),
+      SecurityGroupRule.countDocuments({ account_id, project_id, security_group_id: securitygroup_id }),
+      SecurityGroupRule.countDocuments({ account_id, project_id }),
     ]);
     if (groupRules >= RULES_PER_SECURITY_GROUP) {
       return quotaExceeded(res, `a security group can have up to ${RULES_PER_SECURITY_GROUP} rules.`);
@@ -67,7 +67,7 @@ exports.createRule = async function (req, res, next) {
       SecurityGroupRule.create({
         security_group_rule_id,
         security_group_id: securitygroup_id,
-        user_id,
+        account_id,
         project_id,
         ...rule,
       }),
@@ -83,12 +83,12 @@ exports.createRule = async function (req, res, next) {
 
 exports.updateRule = async function (req, res, next) {
   try {
-    let { user_id, project_id, securitygroup_id, security_group_rule_id } = req.params;
+    let { account_id, project_id, securitygroup_id, security_group_rule_id } = req.params;
     const { error, rule } = validateRule(req.body);
     if (error) return res.status(400).json({ data: {}, message: error });
 
     const ruleUpdate = await SecurityGroupRule.findOneAndUpdate(
-      { user_id, project_id, security_group_id: securitygroup_id, security_group_rule_id },
+      { account_id, project_id, security_group_id: securitygroup_id, security_group_rule_id },
       rule,
       { new: true, projection: { __v: 0 } },
     );
@@ -106,9 +106,9 @@ exports.updateRule = async function (req, res, next) {
 
 exports.deleteRule = async function (req, res, next) {
   try {
-    let { user_id, project_id, securitygroup_id, security_group_rule_id } = req.params;
+    let { account_id, project_id, securitygroup_id, security_group_rule_id } = req.params;
     const ruleDelete = await SecurityGroupRule.deleteOne({
-      user_id,
+      account_id,
       project_id,
       security_group_id: securitygroup_id,
       security_group_rule_id,

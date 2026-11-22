@@ -66,9 +66,9 @@ exports.listVolumeTypes = async function (req, res, next) {
 
 exports.listVolume = async function (req, res, next) {
   try {
-    let { user_id, project_id } = req.params;
-    if (!(await findUserProject(user_id, project_id))) return projectNotFound(res);
-    const scope = { user_id, project_id };
+    let { account_id, project_id } = req.params;
+    if (!(await findUserProject(account_id, project_id))) return projectNotFound(res);
+    const scope = { account_id, project_id };
     const volumeList = await Volume.find(scope, { __v: 0 }).sort({ createdAt: 1 });
     res.status(200).json({
       data: await withInstanceNames(scope, volumeList),
@@ -82,9 +82,9 @@ exports.listVolume = async function (req, res, next) {
 
 exports.createVolume = async function (req, res, next) {
   try {
-    let { user_id, project_id } = req.params;
-    if (!(await findUserProject(user_id, project_id))) return projectNotFound(res);
-    const scope = { user_id, project_id };
+    let { account_id, project_id } = req.params;
+    if (!(await findUserProject(account_id, project_id))) return projectNotFound(res);
+    const scope = { account_id, project_id };
     if ((await Volume.countDocuments(scope)) >= QUOTAS.volumes) {
       return quotaExceeded(res, `a project can have up to ${QUOTAS.volumes} volumes.`);
     }
@@ -137,8 +137,8 @@ exports.createVolume = async function (req, res, next) {
 
 exports.getVolume = async function (req, res, next) {
   try {
-    let { user_id, project_id, volume_id } = req.params;
-    const volumeGet = await Volume.findOne({ user_id, project_id, volume_id });
+    let { account_id, project_id, volume_id } = req.params;
+    const volumeGet = await Volume.findOne({ account_id, project_id, volume_id });
     if (!volumeGet) {
       return res.status(404).json({
         data: {},
@@ -157,8 +157,8 @@ exports.getVolume = async function (req, res, next) {
 // Edit: only the name and description change here
 exports.updateVolume = async function (req, res, next) {
   try {
-    let { user_id, project_id, volume_id } = req.params;
-    const scope = { user_id, project_id };
+    let { account_id, project_id, volume_id } = req.params;
+    const scope = { account_id, project_id };
     const name = req.body.name?.trim();
     const description = (req.body.description ?? "").trim();
     if (!name || !NAME_REGEX.test(name)) return badRequest(res, NAME_MESSAGE);
@@ -186,8 +186,8 @@ exports.updateVolume = async function (req, res, next) {
 // Body: { size } — the new size in GB, bigger than the current one
 exports.extendVolume = async function (req, res, next) {
   try {
-    let { user_id, project_id, volume_id } = req.params;
-    const volume = await Volume.findOne({ user_id, project_id, volume_id });
+    let { account_id, project_id, volume_id } = req.params;
+    const volume = await Volume.findOne({ account_id, project_id, volume_id });
     if (!volume) return volumeNotFound(res);
     const size = Number(req.body.size);
     const type = findVolumeType(volume.volume_type);
@@ -210,8 +210,8 @@ exports.extendVolume = async function (req, res, next) {
 // Body: { instance_id }
 exports.attachVolume = async function (req, res, next) {
   try {
-    let { user_id, project_id, volume_id } = req.params;
-    const scope = { user_id, project_id };
+    let { account_id, project_id, volume_id } = req.params;
+    const scope = { account_id, project_id };
     const volume = await Volume.findOne({ ...scope, volume_id });
     if (!volume) return volumeNotFound(res);
     if (volume.attached_to) return badRequest(res, "Detach the volume before attaching it again");
@@ -234,8 +234,8 @@ exports.attachVolume = async function (req, res, next) {
 
 exports.detachVolume = async function (req, res, next) {
   try {
-    let { user_id, project_id, volume_id } = req.params;
-    const volume = await Volume.findOne({ user_id, project_id, volume_id });
+    let { account_id, project_id, volume_id } = req.params;
+    const volume = await Volume.findOne({ account_id, project_id, volume_id });
     if (!volume) return volumeNotFound(res);
     if (!volume.attached_to) return badRequest(res, "The volume isn't attached");
     Object.assign(volume, { status: "Available", attached_to: "", device: "" });
@@ -251,13 +251,13 @@ exports.detachVolume = async function (req, res, next) {
 
 exports.deleteVolume = async function (req, res, next) {
   try {
-    let { user_id, project_id, volume_id } = req.params;
-    const volume = await Volume.findOne({ user_id, project_id, volume_id });
+    let { account_id, project_id, volume_id } = req.params;
+    const volume = await Volume.findOne({ account_id, project_id, volume_id });
     if (!volume) return volumeNotFound(res);
     if (volume.attached_to) {
       return badRequest(res, "Detach the volume from its instance before deleting it");
     }
-    const volumeDelete = await Volume.deleteOne({ user_id, project_id, volume_id });
+    const volumeDelete = await Volume.deleteOne({ account_id, project_id, volume_id });
     res.status(200).json({
       data: volumeDelete,
       message: "Deleted Successfully",

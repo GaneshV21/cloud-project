@@ -22,8 +22,8 @@ const toPublic = (subUser) => {
 
 exports.listSubUser = async function (req, res, next) {
   try {
-    let { user_id } = req.params;
-    const subUsers = await SubUser.find({ parent_user_id: user_id }).sort({ createdAt: 1 });
+    let { account_id } = req.params;
+    const subUsers = await SubUser.find({ account_id }).sort({ createdAt: 1 });
     res.status(200).json({
       data: subUsers.map(toPublic),
       message: "Request Processed Successfully",
@@ -35,7 +35,7 @@ exports.listSubUser = async function (req, res, next) {
 
 exports.createSubUser = async function (req, res, next) {
   try {
-    let { user_id } = req.params;
+    let { account_id } = req.params;
     const name = req.body.name?.trim();
     const email = req.body.email?.trim().toLowerCase();
     const password = req.body.password ?? "";
@@ -52,13 +52,13 @@ exports.createSubUser = async function (req, res, next) {
       });
     }
 
-    // One email = one login, across main accounts and sub-users
+    // An email can be used once per account (sub-users and the root user)
     const [subUserExists, userExists] = await Promise.all([
-      SubUser.exists({ email }),
-      User.exists({ email }),
+      SubUser.exists({ account_id, email }),
+      User.exists({ account_id, email }),
     ]);
     if (subUserExists || userExists) {
-      return res.status(400).json({ data: {}, message: "A user with this email already exists" });
+      return res.status(400).json({ data: {}, message: "A user with this email already exists in this account" });
     }
 
     // Exactly one project at creation: [{ project_id, role, permissions }].
@@ -67,7 +67,7 @@ exports.createSubUser = async function (req, res, next) {
     if (!Array.isArray(projects) || projects.length !== 1) {
       return res.status(400).json({ data: {}, message: "Select one project for the user" });
     }
-    const { project_roles, error } = await buildProjectRoles(user_id, projects);
+    const { project_roles, error } = await buildProjectRoles(account_id, projects);
     if (error) {
       return res.status(error === "Project Not Found" ? 404 : 400).json({
         data: {},
@@ -79,7 +79,9 @@ exports.createSubUser = async function (req, res, next) {
     const subUserCreate = await createWithUniqueId((subuser_id) =>
       SubUser.create({
         subuser_id,
-        parent_user_id: user_id,
+        account_id,
+        parent_user_id: req.auth.user_id,
+        is_superuser: false,
         name,
         email,
         password: hashedPassword,
@@ -95,11 +97,11 @@ exports.createSubUser = async function (req, res, next) {
   }
 };
 
-// Removes the sub-user from the collection (only the parent who created them can)
+// Removes the sub-user from the collection (only the account's root user can)
 exports.deleteSubUser = async function (req, res, next) {
   try {
-    let { user_id, subuser_id } = req.params;
-    const subUserDelete = await SubUser.findOneAndDelete({ parent_user_id: user_id, subuser_id });
+    let { account_id, subuser_id } = req.params;
+    const subUserDelete = await SubUser.findOneAndDelete({ account_id, subuser_id });
     if (!subUserDelete) {
       return res.status(404).json({
         data: {},

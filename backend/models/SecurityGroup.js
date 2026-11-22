@@ -5,7 +5,7 @@ const SecurityGroupSchema = new mongoose.Schema({
   name: { type: String },
   // Rules live in their own collection (models/SecurityGroupRule.js)
   description: { type: String },
-  user_id: { type: String },
+  account_id: { type: String },
   project_id: { type: String },
 });
 

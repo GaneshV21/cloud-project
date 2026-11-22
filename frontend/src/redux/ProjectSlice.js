@@ -48,9 +48,9 @@ export const ProjectSlice = createSlice({
 export const { setProjectList, setCurrentProject, upsertProject } = ProjectSlice.actions;
 
 // Loads the project list; the backend also says which project is current
-export const loadProjects = (userId) => async (dispatch) => {
-  if (!userId) return;
-  const res = await apiClient.get(PROJECT_LIST(userId));
+export const loadProjects = (accountId) => async (dispatch) => {
+  if (!accountId) return;
+  const res = await apiClient.get(PROJECT_LIST(accountId));
   dispatch(
     setProjectList({
       projects: res?.data?.data ?? [],
@@ -60,8 +60,8 @@ export const loadProjects = (userId) => async (dispatch) => {
 };
 
 // Saves the choice on the server (current_project_id), then switches to it here
-export const selectProject = (userId, project) => async (dispatch) => {
-  await apiClient.put(PROJECT_SELECT(userId, project.project_id));
+export const selectProject = (accountId, project) => async (dispatch) => {
+  await apiClient.put(PROJECT_SELECT(accountId, project.project_id));
   dispatch(setCurrentProject(project));
 };
 

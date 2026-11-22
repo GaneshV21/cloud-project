@@ -1,10 +1,13 @@
 const User = require("../models/User");
+const SubUser = require("../models/SubUser");
 const {
   hashPassword,
   comparePassword,
   generateToken,
 } = require("../utils/jwt");
-const { createWithUniqueId } = require("../utils/generate-id");
+const { createWithUniqueId, generateAccountId } = require("../utils/generate-id");
+
+const ACCOUNT_ID_REGEX = /^\d{10}$/;
 
 exports.Signup = async function (req, res, next) {
   try {
@@ -17,13 +20,21 @@ exports.Signup = async function (req, res, next) {
       });
     }
     const hashedPassword = await hashPassword(password);
+    // Every signup is a new account with its own 10-digit account_id
     const newUser = await createWithUniqueId((user_id) =>
-      User.create({
-        user_id,
-        name,
-        email,
-        password: hashedPassword,
-      }),
+      createWithUniqueId(
+        (account_id) =>
+          User.create({
+            user_id,
+            account_id,
+            is_superuser: true,
+            name,
+            email,
+            password: hashedPassword,
+          }),
+        3,
+        generateAccountId,
+      ),
     );
     const userData = newUser.toJSON();
     sanitizeUser(userData);
@@ -41,6 +52,22 @@ function sanitizeUser(user) {
   ["_id", "password", "__v"].forEach((field) => delete user[field]);
 }
 
+// Token + public profile. user_id is the root user's user_id or the sub-user's subuser_id,
+// so the rest of the app can treat both the same way.
+const loginResponse = (person, user_id) => {
+  const token = generateToken({
+    user_id,
+    account_id: person.account_id,
+    is_superuser: person.is_superuser,
+    name: person.name,
+    email: person.email,
+  });
+  const userData = person.toJSON();
+  sanitizeUser(userData);
+  return { ...userData, user_id, token };
+};
+
+// Root user: email + password
 exports.Login = async function (req, res, next) {
   try {
     let { email, password } = req.body;
@@ -58,18 +85,33 @@ exports.Login = async function (req, res, next) {
         message: "Verify the username and password are correct or not",
       });
     }
-
-    let token = generateToken({
-      id: existUser._id,
-      user_id: existUser.user_id,
-      name: existUser?.name,
-      email: existUser?.email,
-    });
-    let userData = existUser.toJSON();
-    sanitizeUser(userData);
-    userData.token = token;
     return res.status(200).json({
-      data: userData,
+      data: loginResponse(existUser, existUser.user_id),
+      message: "success",
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Sub-user: account_id + email + password. One message for every failure,
+// so the form doesn't reveal which accounts or emails exist.
+exports.SubUserLogin = async function (req, res, next) {
+  try {
+    const account_id = String(req.body.account_id ?? "").trim();
+    const email = String(req.body.email ?? "").trim().toLowerCase();
+    const password = req.body.password ?? "";
+    const invalid = () =>
+      res.status(400).json({ data: {}, message: "Invalid account ID, email or password" });
+
+    if (!ACCOUNT_ID_REGEX.test(account_id) || !email || !password) return invalid();
+    const subUser = await SubUser.findOne({ account_id, email });
+    if (!subUser || !(await comparePassword(password, subUser.password))) return invalid();
+    if (subUser.status !== "Active") {
+      return res.status(403).json({ data: {}, message: "This user is inactive. Contact your account admin." });
+    }
+    return res.status(200).json({
+      data: loginResponse(subUser, subUser.subuser_id),
       message: "success",
     });
   } catch (err) {

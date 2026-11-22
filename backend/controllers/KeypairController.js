@@ -6,9 +6,9 @@ const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 
 exports.listKeypair = async function (req, res, next) {
   try {
-    let { user_id, project_id } = req.params;
-    if (!(await findUserProject(user_id, project_id))) return projectNotFound(res);
-    const keypairList = await Keypair.find({ user_id, project_id }, { __v: 0 });
+    let { account_id, project_id } = req.params;
+    if (!(await findUserProject(account_id, project_id))) return projectNotFound(res);
+    const keypairList = await Keypair.find({ account_id, project_id }, { __v: 0 });
     res.status(200).json({
       data: keypairList,
       quota: QUOTAS.keypairs,
@@ -21,9 +21,9 @@ exports.listKeypair = async function (req, res, next) {
 
 exports.createKeypair = async function (req, res, next) {
   try {
-    let { user_id, project_id } = req.params;
-    if (!(await findUserProject(user_id, project_id))) return projectNotFound(res);
-    if ((await Keypair.countDocuments({ user_id, project_id })) >= QUOTAS.keypairs) {
+    let { account_id, project_id } = req.params;
+    if (!(await findUserProject(account_id, project_id))) return projectNotFound(res);
+    if ((await Keypair.countDocuments({ account_id, project_id })) >= QUOTAS.keypairs) {
       return quotaExceeded(res, `a project can have up to ${QUOTAS.keypairs} keypairs.`);
     }
     const { name, type } = req.body;
@@ -31,7 +31,7 @@ exports.createKeypair = async function (req, res, next) {
     const keypairCreate = await createWithUniqueId((keypair_id) =>
       Keypair.create({
         keypair_id,
-        user_id,
+        account_id,
         project_id,
         name,
         type,
@@ -52,8 +52,8 @@ exports.createKeypair = async function (req, res, next) {
 
 exports.getKeypair = async function (req, res, next) {
   try {
-    let { user_id, project_id, keypair_id } = req.params;
-    const keypairGet = await Keypair.findOne({ user_id, project_id, keypair_id }, { __v: 0 });
+    let { account_id, project_id, keypair_id } = req.params;
+    const keypairGet = await Keypair.findOne({ account_id, project_id, keypair_id }, { __v: 0 });
     if (!keypairGet) {
       return res.status(404).json({
         data: {},
@@ -71,9 +71,9 @@ exports.getKeypair = async function (req, res, next) {
 
 exports.deleteKeypair = async function (req, res, next) {
   try {
-    let { user_id, project_id, keypair_id } = req.params;
+    let { account_id, project_id, keypair_id } = req.params;
     const keypairDelete = await Keypair.deleteOne({
-      user_id,
+      account_id,
       project_id,
       keypair_id,
     });

@@ -1,29 +1,33 @@
 const express = require("express");
 const router = express.Router();
 const InstanceController = require("../controllers/InstanceController");
-const { AuthMiddleWare } = require("../middlewares/AuthMiddleWare");
+const { AuthMiddleWare, requirePermission } = require("../middlewares/AuthMiddleWare");
 
-router.get("/flavors/:user_id", AuthMiddleWare, InstanceController.listFlavors);
-router.get("/images/:user_id", AuthMiddleWare, InstanceController.listImages);
+router.get("/flavors/:account_id", AuthMiddleWare, InstanceController.listFlavors);
+router.get("/images/:account_id", AuthMiddleWare, InstanceController.listImages);
 
 router.get(
-  "/list/:user_id/:project_id",
+  "/list/:account_id/:project_id",
   AuthMiddleWare,
+  requirePermission("instance", "read"),
   InstanceController.listInstance,
 );
 router.post(
-  "/create/:user_id/:project_id",
+  "/create/:account_id/:project_id",
   AuthMiddleWare,
+  requirePermission("instance", "create"),
   InstanceController.createInstance,
 );
 router.get(
-  "/get/:user_id/:project_id/:instance_id",
+  "/get/:account_id/:project_id/:instance_id",
   AuthMiddleWare,
+  requirePermission("instance", "read"),
   InstanceController.getInstance,
 );
 router.delete(
-  "/delete/:user_id/:project_id/:instance_id",
+  "/delete/:account_id/:project_id/:instance_id",
   AuthMiddleWare,
+  requirePermission("instance", "delete"),
   InstanceController.deleteInstance,
 );
 

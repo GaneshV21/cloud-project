@@ -1,28 +1,32 @@
 const express = require("express");
 const router = express.Router();
 const NetworkController = require("../controllers/NetworkController");
-const { AuthMiddleWare } = require("../middlewares/AuthMiddleWare");
+const { AuthMiddleWare, requirePermission } = require("../middlewares/AuthMiddleWare");
 
 // Availability zones (not tied to a project)
-router.get("/zones/:user_id", AuthMiddleWare, NetworkController.listZones);
+router.get("/zones/:account_id", AuthMiddleWare, NetworkController.listZones);
 router.get(
-  "/list/:user_id/:project_id",
+  "/list/:account_id/:project_id",
   AuthMiddleWare,
+  requirePermission("network", "read"),
   NetworkController.listNetwork,
 );
 router.post(
-  "/create/:user_id/:project_id",
+  "/create/:account_id/:project_id",
   AuthMiddleWare,
+  requirePermission("network", "create"),
   NetworkController.createNetwork,
 );
 router.get(
-  "/get/:user_id/:project_id/:network_id",
+  "/get/:account_id/:project_id/:network_id",
   AuthMiddleWare,
+  requirePermission("network", "read"),
   NetworkController.getNetwork,
 );
 router.delete(
-  "/delete/:user_id/:project_id/:network_id",
+  "/delete/:account_id/:project_id/:network_id",
   AuthMiddleWare,
+  requirePermission("network", "delete"),
   NetworkController.deleteNetwork,
 );
 

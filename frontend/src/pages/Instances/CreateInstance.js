@@ -126,7 +126,7 @@ const SummaryRow = ({ label, children }) => (
 function CreateInstance() {
   const navigate = useNavigate();
   const path = useLocation().pathname;
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const projects = useSelector((state) => state.project.projects);
   const currentProject = useSelector((state) => state.project.currentProject);
 
@@ -159,12 +159,12 @@ function CreateInstance() {
   const setField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
   useEffect(() => {
-    if (!userId) return;
+    if (!accountId) return;
     setCatalogLoading(true);
     Promise.all([
-      apiClient.get(INSTANCE_IMAGES(userId)),
-      apiClient.get(INSTANCE_FLAVORS(userId)),
-      apiClient.get(NETWORK_ZONES(userId)),
+      apiClient.get(INSTANCE_IMAGES(accountId)),
+      apiClient.get(INSTANCE_FLAVORS(accountId)),
+      apiClient.get(NETWORK_ZONES(accountId)),
     ])
       .then(([imageRes, flavorRes, zoneRes]) => {
         setImages(imageRes?.data?.data ?? []);
@@ -175,17 +175,17 @@ function CreateInstance() {
         message.error(getErrorMessage(error, "Couldn't load zones, images and flavors."))
       )
       .finally(() => setCatalogLoading(false));
-  }, [userId]);
+  }, [accountId]);
 
   // Switching project clears what was picked from the old one
   useEffect(() => {
     setForm((prev) => ({ ...prev, networkId: undefined, securityGroupIds: [], keypairId: undefined }));
-    if (!userId || !form.projectId) return;
+    if (!accountId || !form.projectId) return;
     setProjectLoading(true);
     Promise.all([
-      apiClient.get(NETWORK_LIST(userId, form.projectId)),
-      apiClient.get(SECURITY_GROUP_LIST(userId, form.projectId)),
-      apiClient.get(KEYPAIR_LIST(userId, form.projectId)),
+      apiClient.get(NETWORK_LIST(accountId, form.projectId)),
+      apiClient.get(SECURITY_GROUP_LIST(accountId, form.projectId)),
+      apiClient.get(KEYPAIR_LIST(accountId, form.projectId)),
     ])
       .then(([networkRes, groupRes, keypairRes]) => {
         setNetworks(networkRes?.data?.data ?? []);
@@ -199,7 +199,7 @@ function CreateInstance() {
         message.error(getErrorMessage(error, "Couldn't load the project's resources."));
       })
       .finally(() => setProjectLoading(false));
-  }, [userId, form.projectId]);
+  }, [accountId, form.projectId]);
 
   const image = images.find((i) => i.image_id === form.imageId);
   const flavor = flavors.find((f) => f.flavor_id === form.flavorId);
@@ -260,7 +260,7 @@ function CreateInstance() {
     if (!ready || saving) return;
     setSaving(true);
     try {
-      const res = await apiClient.post(INSTANCE_CREATE(userId, form.projectId), {
+      const res = await apiClient.post(INSTANCE_CREATE(accountId, form.projectId), {
         name,
         availability_zone: form.zone,
         image_id: form.imageId,

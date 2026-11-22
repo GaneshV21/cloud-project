@@ -1,17 +1,18 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { message } from "antd";
+import { Dropdown, message, Modal } from "antd";
 import { useLocation } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
 import { CustomButton } from "../../../utils/custom-input";
-import { PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import PageHeader from "../../../utils/page-header";
 import { toDetail } from "../../../utils/common";
 import Drawer from "../../../utils/drawer";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
-import { KEYPAIR_LIST } from "../../../utils/api-endpoints";
+import { KEYPAIR_DELETE, KEYPAIR_LIST } from "../../../utils/api-endpoints";
+import { usePermissions } from "../../../utils/use-permissions";
 
 function Keypairs() {
   const [searchValue, setSearchValue] = useState("");
@@ -21,12 +22,42 @@ function Keypairs() {
     state: false,
   });
   const location = useLocation();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const currentProject = useSelector((state) => state.project.currentProject);
   const projectId = currentProject?.project_id;
   const [loading, setLoading] = useState(false);
   const [keypairData, setKeypairData] = useState([]);
   const [keypairCopyData, setKeypairCopyData] = useState([]);
+  const [modal, contextHolder] = Modal.useModal();
+  const { can } = usePermissions();
+
+  // Actions depend on the person's role in the project
+  const actionItems = [
+    can("keypair", "delete") && {
+      key: "delete",
+      label: "Delete Keypair",
+      icon: <DeleteOutlined />,
+      danger: true,
+    },
+  ].filter(Boolean);
+
+  const deleteKeypair = (record) => {
+    modal.confirm({
+      title: `Delete "${record.name}"?`,
+      content: "The keypair will be removed. Instances already using it keep working. This can't be undone.",
+      okText: "Delete",
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const res = await apiClient.delete(KEYPAIR_DELETE(accountId, projectId, record.keypair_id));
+          message.success(res?.data?.message || "Keypair deleted.");
+        } catch (error) {
+          message.error(getErrorMessage(error, "Couldn't delete the keypair."));
+        }
+        fetchKeypairs();
+      },
+    });
+  };
 
   const columns = [
     {
@@ -52,11 +83,20 @@ function Keypairs() {
       title: "Actions",
       key: "actions",
       width: 60,
-      render: () => (
-        <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
+      render: (_, record) => (
+        <Dropdown
+          menu={{
+            items: actionItems,
+            onClick: ({ key }) => key === "delete" && deleteKeypair(record),
+          }}
+          trigger={["click"]}
+          placement="bottomRight"
+        >
+          <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
+        </Dropdown>
       ),
     },
-  ];
+  ].filter((column) => column.key !== "actions" || actionItems.length);
 
   const onClose = () => {
     setKeypairDetail({ data: {}, state: false });
@@ -68,13 +108,13 @@ function Keypairs() {
 
   // Keypairs of the project selected in the top bar
   const fetchKeypairs = useCallback(async () => {
-    if (!userId || !projectId) {
+    if (!accountId || !projectId) {
       setKeypairData([]);
       return;
     }
     setLoading(true);
     try {
-      const res = await apiClient.get(KEYPAIR_LIST(userId, projectId));
+      const res = await apiClient.get(KEYPAIR_LIST(accountId, projectId));
       setKeypairData(res?.data?.data ?? []);
     } catch (error) {
       setKeypairData([]);
@@ -82,7 +122,7 @@ function Keypairs() {
     } finally {
       setLoading(false);
     }
-  }, [userId, projectId]);
+  }, [accountId, projectId]);
 
   useEffect(() => {
     fetchKeypairs();
@@ -105,6 +145,7 @@ function Keypairs() {
 
   return (
     <>
+      {contextHolder}
       <PageHeader
         pathname={path}
         title="Keypairs"
@@ -115,12 +156,14 @@ function Keypairs() {
         }
       >
         <SearchInput value={searchValue} setSearchValue={setSearchValue} />
-        <CustomButton
-          label="Create Keypair"
-          icon={<PlusOutlined />}
-          onClick={createKeypair}
-          disabled={!projectId}
-        />
+        {can("keypair", "create") && (
+          <CustomButton
+            label="Create Keypair"
+            icon={<PlusOutlined />}
+            onClick={createKeypair}
+            disabled={!projectId}
+          />
+        )}
       </PageHeader>
       <div className="mt-5">
         <CustomTable

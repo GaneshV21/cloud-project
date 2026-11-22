@@ -1,9 +1,10 @@
-import { Button, ConfigProvider, Dropdown, Menu } from "antd";
+import { ConfigProvider, Dropdown, Menu, message } from "antd";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import cloudIcon from "../../../assets/images/cloudIcon.png";
 import { FaUserCircle } from "react-icons/fa";
 import { IoChevronDown } from "react-icons/io5";
-import { DownOutlined, LogoutOutlined } from "@ant-design/icons";
+import { LockOutlined, LogoutOutlined } from "@ant-design/icons";
+import { usePermissions } from "../../../utils/use-permissions";
 import {
   MdDashboard,
   MdOutlineFolderOpen,
@@ -94,13 +95,51 @@ const items = [
   },
 ];
 
+// Side panel entries that belong to a permission module
+const MENU_MODULES = {
+  instances: "instance",
+  keypairs: "keypair",
+  networks: "network",
+  security_groups: "security_group",
+  volumes: "volume",
+};
+
 export const Menus = () => {
   const location = useLocation();
   const Navigate = useNavigate();
   const [selectedKey, setSelectedKey] = useState("");
   const [openKeys, setOpenKeys] = useState([]);
+  const { can, isSuperuser, hasProject } = usePermissions();
+
+  // A service without read permission in the current project gets a lock and can't be opened
+  // (before a project is picked, the pages send the person to Projects anyway)
+  const isLocked = (key) => hasProject && MENU_MODULES[key] && !can(MENU_MODULES[key], "read");
+  const withLock = (item) =>
+    isLocked(item.key)
+      ? {
+          ...item,
+          label: (
+            <span className="flex items-center justify-between gap-2 opacity-60">
+              {item.label}
+              <LockOutlined className="text-[14px]" />
+            </span>
+          ),
+        }
+      : item;
+
+  // Sub-users can pick projects, but users and roles belong to the account's root user
+  const visibleItems = items.map((item) => {
+    if (!isSuperuser && item.key === "iam") {
+      return { ...item, children: item.children.filter((c) => c.key === "projects") };
+    }
+    return item.children ? withLock({ ...item, children: item.children.map(withLock) }) : withLock(item);
+  });
 
   const onClick = (e) => {
+    if (isLocked(e.key)) {
+      message.warning("You are not allowed to access this");
+      return;
+    }
     const selectedItem = "/" + [...e?.keyPath].reverse().join("/");
     if (selectedItem === "/cloudImage") {
       Navigate("/dashboard");
@@ -144,7 +183,7 @@ export const Menus = () => {
         onOpenChange={onOpenChange} // 3. ADD onOpenChange
         style={{ width: "100%", borderInlineEnd: "none" }}
         mode="inline"
-        items={items}
+        items={visibleItems}
         selectedKeys={[selectedKey]}
         openKeys={openKeys}
         theme="dark"
@@ -201,7 +240,10 @@ export const MenuItems = () => {
                 <span className="text-[16px] font-semibold text-[#101828]">
                   {user?.name}
                 </span>
-                <span className="text-[13px] text-[#667085]">{user?.role}</span>
+                <span className="text-[13px] text-[#667085]">
+                  {user?.is_superuser === false ? "Sub-user" : "Root user"}
+                  {user?.account_id && ` · ${user.account_id}`}
+                </span>
               </div>
 
               <IoChevronDown className="text-[#667085] text-[16px]" />

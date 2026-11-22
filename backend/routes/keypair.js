@@ -1,26 +1,30 @@
 const express = require("express");
 const router = express.Router();
 const KeypairController = require("../controllers/KeypairController");
-const { AuthMiddleWare } = require("../middlewares/AuthMiddleWare");
+const { AuthMiddleWare, requirePermission } = require("../middlewares/AuthMiddleWare");
 
 router.get(
-  "/list/:user_id/:project_id",
+  "/list/:account_id/:project_id",
   AuthMiddleWare,
+  requirePermission("keypair", "read"),
   KeypairController.listKeypair,
 );
 router.post(
-  "/create/:user_id/:project_id",
+  "/create/:account_id/:project_id",
   AuthMiddleWare,
+  requirePermission("keypair", "create"),
   KeypairController.createKeypair,
 );
 router.get(
-  "/get/:user_id/:project_id/:keypair_id",
+  "/get/:account_id/:project_id/:keypair_id",
   AuthMiddleWare,
+  requirePermission("keypair", "read"),
   KeypairController.getKeypair,
 );
 router.delete(
-  "/delete/:user_id/:project_id/:keypair_id",
+  "/delete/:account_id/:project_id/:keypair_id",
   AuthMiddleWare,
+  requirePermission("keypair", "delete"),
   KeypairController.deleteKeypair,
 );
 

@@ -10,6 +10,7 @@ import {
   FolderOpenOutlined,
   KeyOutlined,
   SafetyOutlined,
+  LockOutlined,
 } from "@ant-design/icons";
 import PageHeader from "../../../utils/page-header";
 import { CustomButton } from "../../../utils/custom-input";
@@ -17,20 +18,47 @@ import { getAvatarColor } from "../../../utils/common";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { PROJECT_SUMMARY } from "../../../utils/api-endpoints";
 import PATH from "../../../utils/Path";
+import { usePermissions } from "../../../utils/use-permissions";
 
 // One card per service: key in the summary API's counts, label, icon, page to open
 const SERVICES = [
-  { key: "instances", label: "Instances", icon: CloudServerOutlined, path: PATH.Instances },
-  { key: "keypairs", label: "Keypairs", icon: KeyOutlined, path: PATH.Keypairs },
-  { key: "networks", label: "Networks", icon: ClusterOutlined, path: PATH.Networks },
-  { key: "security_groups", label: "Security Groups", icon: SafetyOutlined, path: PATH.SecurityGroups },
-  { key: "volumes", label: "Volumes", icon: DatabaseOutlined, path: PATH.Volumes },
+  { key: "instances", module: "instance", label: "Instances", icon: CloudServerOutlined, path: PATH.Instances },
+  { key: "keypairs", module: "keypair", label: "Keypairs", icon: KeyOutlined, path: PATH.Keypairs },
+  { key: "networks", module: "network", label: "Networks", icon: ClusterOutlined, path: PATH.Networks },
+  { key: "security_groups", module: "security_group", label: "Security Groups", icon: SafetyOutlined, path: PATH.SecurityGroups },
+  { key: "volumes", module: "volume", label: "Volumes", icon: DatabaseOutlined, path: PATH.Volumes },
 ];
 
 const formatDate = (date) =>
   date
     ? new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
     : "-";
+
+// Card for a service the person's role can't read
+const LockedCard = ({ service }) => {
+  const Icon = service.icon;
+  return (
+    <div
+      onClick={() => message.warning("You are not allowed to access this")}
+      className="bg-[#F9FAFB] border-solid border-[1px] border-[#EAECF0] rounded-xl p-4 flex flex-col gap-4 cursor-not-allowed"
+    >
+      <div className="flex items-center justify-between">
+        <div className="h-10 w-10 rounded-lg bg-[#F2F4F7] flex items-center justify-center">
+          <Icon className="text-[18px] text-[#98A2B3]" />
+        </div>
+        <span className="flex items-center gap-1 px-2 py-[2px] rounded-full bg-[#FEF3F2] text-[12px] font-medium text-[#D92D20]">
+          <LockOutlined />
+          Locked
+        </span>
+      </div>
+      <div>
+        <p className="text-sm text-gray-500">{service.label}</p>
+        <p className="text-[14px] leading-[38px] font-medium text-[#98A2B3]">No access</p>
+      </div>
+      <p className="text-[12px] text-[#98A2B3]">Your role doesn't include read access.</p>
+    </div>
+  );
+};
 
 const StatCard = ({ service, count = 0, quota, loading, onClick }) => {
   const Icon = service.icon;
@@ -82,17 +110,18 @@ const StatCard = ({ service, count = 0, quota, loading, onClick }) => {
 
 function Dashboard() {
   const navigate = useNavigate();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const { can } = usePermissions();
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const { currentProject, loaded } = useSelector((state) => state.project);
   const projectId = currentProject?.project_id;
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const fetchSummary = useCallback(async () => {
-    if (!userId || !projectId) return;
+    if (!accountId || !projectId) return;
     setLoading(true);
     try {
-      const res = await apiClient.get(PROJECT_SUMMARY(userId, projectId));
+      const res = await apiClient.get(PROJECT_SUMMARY(accountId, projectId));
       setSummary(res?.data?.data ?? null);
     } catch (error) {
       setSummary(null);
@@ -100,7 +129,7 @@ function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }, [userId, projectId]);
+  }, [accountId, projectId]);
 
   useEffect(() => {
     fetchSummary();
@@ -175,7 +204,10 @@ function Dashboard() {
 
           {/* Resource counts */}
           <div className="grid grid-cols-5 gap-4">
-            {SERVICES.map((service) => (
+            {SERVICES.map((service) =>
+              !can(service.module, "read") ? (
+                <LockedCard key={service.key} service={service} />
+              ) : (
               <StatCard
                 key={service.key}
                 service={service}
@@ -184,7 +216,8 @@ function Dashboard() {
                 loading={loading}
                 onClick={() => navigate(service.path)}
               />
-            ))}
+              )
+            )}
           </div>
         </div>
       )}

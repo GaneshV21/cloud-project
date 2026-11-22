@@ -19,20 +19,20 @@ const ProjectBadge = ({ name }) => (
 // Top-bar dropdown that picks the project every service page works in
 function ProjectSwitcher() {
   const dispatch = useDispatch();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const { projects, currentProject, loaded } = useSelector((state) => state.project);
   const [loading, setLoading] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      await dispatch(loadProjects(userId));
+      await dispatch(loadProjects(accountId));
     } catch (error) {
       message.error(getErrorMessage(error, "Couldn't load projects."));
     } finally {
       setLoading(false);
     }
-  }, [dispatch, userId]);
+  }, [dispatch, accountId]);
 
   useEffect(() => {
     refresh();
@@ -42,7 +42,7 @@ function ProjectSwitcher() {
     const project = projects.find((p) => p.project_id === projectId);
     if (!project || projectId === currentProject?.project_id) return;
     try {
-      await dispatch(selectProject(userId, project));
+      await dispatch(selectProject(accountId, project));
       // Full reload on the dashboard so every page starts fresh for the new project
       window.location.assign(PATH.Dashboard);
     } catch (error) {

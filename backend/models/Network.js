@@ -9,7 +9,7 @@ const NetworkSchema = new mongoose.Schema({
   availability_zone: { type: String, required: true },
   status: { type: String },
   gatewayip: { type: String },
-  user_id: { type: String },
+  account_id: { type: String },
   project_id: { type: String },
   createdAt: { type: Date, default: Date.now },
 });

@@ -16,7 +16,7 @@ const VolumeSchema = new mongoose.Schema({
   attached_to: { type: String, default: "" },
   // Device name inside the instance, e.g. /dev/vdb
   device: { type: String, default: "" },
-  user_id: { type: String },
+  account_id: { type: String },
   project_id: { type: String },
   createdAt: { type: Date, default: Date.now },
 });

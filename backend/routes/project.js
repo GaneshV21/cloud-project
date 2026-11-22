@@ -1,42 +1,46 @@
 const express = require("express");
 const router = express.Router();
 const ProjectController = require("../controllers/ProjectController");
-const { AuthMiddleWare } = require("../middlewares/AuthMiddleWare");
+const { AuthMiddleWare, SuperUserOnly } = require("../middlewares/AuthMiddleWare");
 
-router.get("/list/:user_id", AuthMiddleWare, ProjectController.listProject);
+router.get("/list/:account_id", AuthMiddleWare, ProjectController.listProject);
 router.post(
-  "/create/:user_id",
+  "/create/:account_id",
   AuthMiddleWare,
+  SuperUserOnly,
   ProjectController.createProject,
 );
 router.get(
-  "/summary/:user_id/:project_id",
+  "/summary/:account_id/:project_id",
   AuthMiddleWare,
   ProjectController.projectSummary,
 );
 router.put(
-  "/select/:user_id/:project_id",
+  "/select/:account_id/:project_id",
   AuthMiddleWare,
   ProjectController.selectProject,
 );
 router.get(
-  "/get/:user_id/:project_id",
+  "/get/:account_id/:project_id",
   AuthMiddleWare,
   ProjectController.getProject,
 );
 router.put(
-  "/update/:user_id/:project_id",
+  "/update/:account_id/:project_id",
   AuthMiddleWare,
+  SuperUserOnly,
   ProjectController.updateProject,
 );
 router.delete(
-  "/delete/:user_id/:project_id",
+  "/delete/:account_id/:project_id",
   AuthMiddleWare,
+  SuperUserOnly,
   ProjectController.deleteProject,
 );
 router.put(
-  "/manage-user/:user_id/:subuser_id",
+  "/manage-user/:account_id/:subuser_id",
   AuthMiddleWare,
+  SuperUserOnly,
   ProjectController.manageUser,
 );
 

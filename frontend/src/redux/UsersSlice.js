@@ -52,15 +52,15 @@ export const toProjectRoles = (projects, roles) =>
   }));
 
 // Sub-users created by this user
-export const loadUsers = (userId) => async (dispatch) => {
-  if (!userId) return;
-  const res = await apiClient.get(SUBUSER_LIST(userId));
+export const loadUsers = (accountId) => async (dispatch) => {
+  if (!accountId) return;
+  const res = await apiClient.get(SUBUSER_LIST(accountId));
   dispatch(setUsers(res?.data?.data ?? []));
 };
 
 // Replaces a sub-user's project access. projects: [{ project_id, roleId }]
-export const saveUserAccess = (userId, subuserId, projects) => async (dispatch, getState) => {
-  const res = await apiClient.put(PROJECT_MANAGE_USER(userId, subuserId), {
+export const saveUserAccess = (accountId, subuserId, projects) => async (dispatch, getState) => {
+  const res = await apiClient.put(PROJECT_MANAGE_USER(accountId, subuserId), {
     projects: toProjectRoles(projects, getState().roles.roles),
   });
   if (res?.data?.data) dispatch(upsertUser(res.data.data));

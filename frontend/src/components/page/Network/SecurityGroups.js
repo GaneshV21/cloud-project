@@ -20,6 +20,7 @@ import {
   SECURITY_GROUP_LIST,
   SECURITY_GROUP_UPDATE,
 } from "../../../utils/api-endpoints";
+import { usePermissions } from "../../../utils/use-permissions";
 import SecurityGroupModal from "./SecurityGroupModal";
 import { securityGroupRulesPath } from "../../../utils/Path";
 
@@ -30,7 +31,7 @@ function SecurityGroups() {
   const [path, setPath] = useState("");
   const location = useLocation();
   const navigate = useNavigate();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const currentProject = useSelector((state) => state.project.currentProject);
   const projectId = currentProject?.project_id;
   const [loading, setLoading] = useState(false);
@@ -42,16 +43,17 @@ function SecurityGroups() {
   const [groupModal, setGroupModal] = useState(null);
   const openRules = (group) => navigate(securityGroupRulesPath(group.securitygroup_id));
   const [modal, contextHolder] = Modal.useModal();
+  const { can } = usePermissions();
 
   // Security groups of the project selected in the top bar
   const fetchSecurityGroups = useCallback(async () => {
-    if (!userId || !projectId) {
+    if (!accountId || !projectId) {
       setSecurityGroupData([]);
       return;
     }
     setLoading(true);
     try {
-      const res = await apiClient.get(SECURITY_GROUP_LIST(userId, projectId));
+      const res = await apiClient.get(SECURITY_GROUP_LIST(accountId, projectId));
       setSecurityGroupData(res?.data?.data ?? []);
       setQuota(res?.data?.quota ?? null);
     } catch (error) {
@@ -60,17 +62,17 @@ function SecurityGroups() {
     } finally {
       setLoading(false);
     }
-  }, [userId, projectId]);
+  }, [accountId, projectId]);
 
   // Modal stays open (with the user's input) if the request fails
   const saveSecurityGroup = async (payload) => {
     try {
       if (groupModal.mode === "edit") {
         const id = groupModal.securityGroup.securitygroup_id;
-        const res = await apiClient.put(SECURITY_GROUP_UPDATE(userId, projectId, id), payload);
+        const res = await apiClient.put(SECURITY_GROUP_UPDATE(accountId, projectId, id), payload);
         message.success(res?.data?.message || "Security group updated.");
       } else {
-        const res = await apiClient.post(SECURITY_GROUP_CREATE(userId, projectId), payload);
+        const res = await apiClient.post(SECURITY_GROUP_CREATE(accountId, projectId), payload);
         message.success(res?.data?.message || "Security group created.");
       }
       setGroupModal(null);
@@ -100,7 +102,7 @@ function SecurityGroups() {
       onOk: async () => {
         try {
           const res = await apiClient.delete(
-            SECURITY_GROUP_DELETE(userId, projectId, group.securitygroup_id)
+            SECURITY_GROUP_DELETE(accountId, projectId, group.securitygroup_id)
           );
           message.success(res?.data?.message || "Security group deleted.");
           fetchSecurityGroups();
@@ -113,12 +115,23 @@ function SecurityGroups() {
     });
   };
 
+  // Actions depend on the person's role in the project (the page itself needs read)
+  const canDelete = can("security_group", "delete");
   const actionItems = [
     { key: "rules", label: "Manage Rules", icon: <UnorderedListOutlined /> },
-    { key: "edit", label: "Edit Security Group", icon: <EditOutlined /> },
-    { type: "divider" },
-    { key: "delete", label: "Delete Security Group", icon: <DeleteOutlined />, danger: true },
-  ];
+    can("security_group", "update") && {
+      key: "edit",
+      label: "Edit Security Group",
+      icon: <EditOutlined />,
+    },
+    canDelete && { type: "divider" },
+    canDelete && {
+      key: "delete",
+      label: "Delete Security Group",
+      icon: <DeleteOutlined />,
+      danger: true,
+    },
+  ].filter(Boolean);
 
   const onAction = (key, record) => {
     switch (key) {
@@ -211,16 +224,18 @@ function SecurityGroups() {
         }
       >
         <SearchInput value={searchValue} setSearchValue={setSearchValue} />
-        <Tooltip title={atQuota ? `A project can have up to ${quota} security groups.` : ""}>
-          <span>
-            <CustomButton
-              label="Create Security Group"
-              icon={<PlusOutlined />}
-              onClick={openCreate}
-              disabled={!projectId || atQuota}
-            />
-          </span>
-        </Tooltip>
+        {can("security_group", "create") && (
+          <Tooltip title={atQuota ? `A project can have up to ${quota} security groups.` : ""}>
+            <span>
+              <CustomButton
+                label="Create Security Group"
+                icon={<PlusOutlined />}
+                onClick={openCreate}
+                disabled={!projectId || atQuota}
+              />
+            </span>
+          </Tooltip>
+        )}
       </PageHeader>
       <div className="mt-5">
         <CustomTable

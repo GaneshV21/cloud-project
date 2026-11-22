@@ -9,7 +9,7 @@ import {
   PlusOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
-import { Dropdown, message, Modal } from "antd";
+import { Dropdown, message, Modal, Typography } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import PageHeader from "../../../utils/page-header";
@@ -32,7 +32,7 @@ function Users() {
   const dispatch = useDispatch();
   const roles = useSelector((state) => state.roles.roles);
   const getRoleName = (roleId) => roles.find((r) => r.id === roleId)?.name ?? "No role";
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   // Real projects (loaded by the top-bar project switcher): [{ project_id, name }]
   const allProjects = useSelector((state) => state.project.projects);
   const userData = useSelector((state) => state.users.users);
@@ -49,7 +49,7 @@ function Users() {
     const user = userData.find((u) => u.email === email);
     setSavingAccess(true);
     try {
-      const res = await dispatch(saveUserAccess(userId, user.subuser_id, projects));
+      const res = await dispatch(saveUserAccess(accountId, user.subuser_id, projects));
       message.success(res?.data?.message || "Access updated.");
       setAccessUser(null);
     } catch (error) {
@@ -67,7 +67,7 @@ function Users() {
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          const res = await apiClient.delete(SUBUSER_DELETE(userId, record.subuser_id));
+          const res = await apiClient.delete(SUBUSER_DELETE(accountId, record.subuser_id));
           message.success(res?.data?.message || "User deleted.");
           await fetchUsers();
         } catch (error) {
@@ -212,13 +212,13 @@ function Users() {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      await dispatch(loadUsers(userId));
+      await dispatch(loadUsers(accountId));
     } catch (error) {
       message.error(getErrorMessage(error, "Couldn't load users."));
     } finally {
       setLoading(false);
     }
-  }, [dispatch, userId]);
+  }, [dispatch, accountId]);
 
   useEffect(() => {
     fetchUsers();
@@ -227,7 +227,7 @@ function Users() {
   // Modal stays open (with the user's input) if the request fails
   const createUser = async ({ name, email, password, projects }) => {
     try {
-      const res = await apiClient.post(SUBUSER_CREATE(userId), {
+      const res = await apiClient.post(SUBUSER_CREATE(accountId), {
         name,
         email,
         password,
@@ -265,7 +265,17 @@ function Users() {
       <PageHeader
         pathname={path}
         title="Users"
-        description="Manage users and their access to projects."
+        description={
+          <span className="flex flex-wrap items-center gap-x-2">
+            Manage users and their access to projects. Sub-users log in with account ID
+            <Typography.Text
+              copyable={{ text: accountId }}
+              className="font-semibold !text-[#5142D4] !text-[16px]"
+            >
+              {accountId}
+            </Typography.Text>
+          </span>
+        }
       >
         <SearchInput value={searchValue} setSearchValue={setSearchValue} />
         <CustomButton

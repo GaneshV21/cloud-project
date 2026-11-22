@@ -23,6 +23,7 @@ import {
   RULE_UPDATE,
   SECURITY_GROUP_GET,
 } from "../../../utils/api-endpoints";
+import { usePermissions } from "../../../utils/use-permissions";
 import PATH from "../../../utils/Path";
 import RuleModal from "./RuleModal";
 
@@ -46,7 +47,7 @@ const TypeBadge = ({ type, label }) => (
 function SecurityGroupRules() {
   const navigate = useNavigate();
   const { securitygroup_id: securityGroupId } = useParams();
-  const userId = useSelector((state) => state.auth.user?.user_id);
+  const accountId = useSelector((state) => state.auth.user?.account_id);
   const projectId = useSelector((state) => state.project.currentProject?.project_id);
   const [securityGroup, setSecurityGroup] = useState(null);
   const [notFound, setNotFound] = useState(false);
@@ -61,6 +62,7 @@ function SecurityGroupRules() {
   // { mode: "create" | "edit", rule }
   const [ruleModal, setRuleModal] = useState(null);
   const [modal, contextHolder] = Modal.useModal();
+  const { can } = usePermissions();
 
   const labelOf = (list, value) => list.find((o) => o.value === value)?.label ?? value;
   const atQuota = quota !== null && rules.length >= quota;
@@ -69,7 +71,7 @@ function SecurityGroupRules() {
   const fetchRules = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiClient.get(RULE_LIST(userId, projectId, securityGroupId));
+      const res = await apiClient.get(RULE_LIST(accountId, projectId, securityGroupId));
       setRules(res?.data?.data ?? []);
       setQuota(res?.data?.quota ?? null);
     } catch (error) {
@@ -77,27 +79,27 @@ function SecurityGroupRules() {
     } finally {
       setLoading(false);
     }
-  }, [userId, projectId, securityGroupId]);
+  }, [accountId, projectId, securityGroupId]);
 
   // Security group (for its name) + rule options + rules
   useEffect(() => {
-    if (!userId || !projectId || !securityGroupId) return;
+    if (!accountId || !projectId || !securityGroupId) return;
     setNotFound(false);
     apiClient
-      .get(SECURITY_GROUP_GET(userId, projectId, securityGroupId))
+      .get(SECURITY_GROUP_GET(accountId, projectId, securityGroupId))
       .then((res) => setSecurityGroup(res?.data?.data ?? null))
       .catch((error) => {
         if (error?.response?.status === 404) setNotFound(true);
         else message.error(getErrorMessage(error, "Couldn't load the security group."));
       });
-    Promise.all([apiClient.get(RULE_TYPES(userId)), apiClient.get(RULE_PROTOCOLS(userId))])
+    Promise.all([apiClient.get(RULE_TYPES(accountId)), apiClient.get(RULE_PROTOCOLS(accountId))])
       .then(([typeRes, protocolRes]) => {
         setTypes(typeRes?.data?.data ?? []);
         setProtocols(protocolRes?.data?.data ?? []);
       })
       .catch((error) => message.error(getErrorMessage(error, "Couldn't load rule options.")));
     fetchRules();
-  }, [userId, projectId, securityGroupId, fetchRules]);
+  }, [accountId, projectId, securityGroupId, fetchRules]);
 
   useEffect(() => {
     const search = searchValue.toLowerCase();
@@ -117,12 +119,12 @@ function SecurityGroupRules() {
     try {
       if (ruleModal.mode === "edit") {
         const res = await apiClient.put(
-          RULE_UPDATE(userId, projectId, securityGroupId, ruleModal.rule.security_group_rule_id),
+          RULE_UPDATE(accountId, projectId, securityGroupId, ruleModal.rule.security_group_rule_id),
           payload
         );
         message.success(res?.data?.message || "Rule updated.");
       } else {
-        const res = await apiClient.post(RULE_CREATE(userId, projectId, securityGroupId), payload);
+        const res = await apiClient.post(RULE_CREATE(accountId, projectId, securityGroupId), payload);
         message.success(res?.data?.message || "Rule added.");
       }
       setRuleModal(null);
@@ -143,7 +145,7 @@ function SecurityGroupRules() {
       onOk: async () => {
         try {
           const res = await apiClient.delete(
-            RULE_DELETE(userId, projectId, securityGroupId, rule.security_group_rule_id)
+            RULE_DELETE(accountId, projectId, securityGroupId, rule.security_group_rule_id)
           );
           message.success(res?.data?.message || "Rule deleted.");
           fetchRules();
@@ -154,11 +156,15 @@ function SecurityGroupRules() {
     });
   };
 
-  const actionItems = [
-    { key: "edit", label: "Edit Rule", icon: <EditOutlined /> },
-    { type: "divider" },
-    { key: "delete", label: "Delete Rule", icon: <DeleteOutlined />, danger: true },
-  ];
+  // Rules are part of their security group: changing them needs security group update
+  const canEditRules = can("security_group", "update");
+  const actionItems = canEditRules
+    ? [
+        { key: "edit", label: "Edit Rule", icon: <EditOutlined /> },
+        { type: "divider" },
+        { key: "delete", label: "Delete Rule", icon: <DeleteOutlined />, danger: true },
+      ]
+    : [];
 
   const onAction = (key, record) => {
     switch (key) {
@@ -212,7 +218,7 @@ function SecurityGroupRules() {
         </Dropdown>
       ),
     },
-  ];
+  ].filter((column) => column.key !== "actions" || actionItems.length);
 
   if (notFound) {
     return (
@@ -243,16 +249,18 @@ function SecurityGroupRules() {
         }
       >
         <SearchInput value={searchValue} setSearchValue={setSearchValue} />
-        <Tooltip title={atQuota ? `A security group can have up to ${quota} rules.` : ""}>
-          <span>
-            <CustomButton
-              label="Add Rule"
-              icon={<PlusOutlined />}
-              disabled={!types.length || !protocols.length || atQuota}
-              onClick={() => setRuleModal({ mode: "create", rule: null })}
-            />
-          </span>
-        </Tooltip>
+        {canEditRules && (
+          <Tooltip title={atQuota ? `A security group can have up to ${quota} rules.` : ""}>
+            <span>
+              <CustomButton
+                label="Add Rule"
+                icon={<PlusOutlined />}
+                disabled={!types.length || !protocols.length || atQuota}
+                onClick={() => setRuleModal({ mode: "create", rule: null })}
+              />
+            </span>
+          </Tooltip>
+        )}
       </PageHeader>
       <div className="mt-5">
         <CustomTable

@@ -19,7 +19,7 @@ const InstanceSchema = new mongoose.Schema({
   network_id: { type: String },
   keypair_id: { type: String },
   securitygroup_ids: { type: [String], default: [] },
-  user_id: { type: String },
+  account_id: { type: String },
   project_id: { type: String },
   createdAt: { type: Date, default: Date.now },
 });
