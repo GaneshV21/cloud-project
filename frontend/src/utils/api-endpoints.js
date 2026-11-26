@@ -37,6 +37,8 @@ export const NETWORK_DELETE = (accountId, projectId, networkId) =>
   `${URL}/network/delete/${accountId}/${projectId}/${networkId}`;
 // Availability zones for networks and instances
 export const NETWORK_ZONES = (accountId) => `${URL}/network/zones/${accountId}`;
+// Price of one network
+export const NETWORK_AMOUNT = (accountId) => `${URL}/network/amount/${accountId}`;
 
 // Security groups
 export const SECURITY_GROUP_LIST = (accountId, projectId) =>

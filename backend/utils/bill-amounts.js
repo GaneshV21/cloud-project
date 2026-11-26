@@ -40,6 +40,9 @@ const getBillAmounts = async () => (await BillAmount.findOne().lean()) ?? { flav
 
 const getFlavors = async () => (await getBillAmounts()).flavor;
 const getVolumeTypes = async () => (await getBillAmounts()).volume;
+// The network charge ({ name, amount }), or an amount of 0 if none is set
+const getNetworkAmount = async () =>
+  (await getBillAmounts()).network?.[0] ?? { name: "Network", amount: 0 };
 const findFlavor = async (flavor_id) => (await getFlavors()).find((f) => f.flavor_id === flavor_id);
 const findVolumeType = async (type_id) => (await getVolumeTypes()).find((t) => t.type_id === type_id);
 
@@ -48,6 +51,7 @@ module.exports = {
   getBillAmounts,
   getFlavors,
   getVolumeTypes,
+  getNetworkAmount,
   findFlavor,
   findVolumeType,
 };

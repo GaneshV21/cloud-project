@@ -72,3 +72,9 @@ export function toDetail(record = {}) {
       .map(([key, value]) => [key, formatDetailValue(value)])
   );
 }
+
+// Prices from the billamounts collection, e.g. 1234.5 -> "₹1,234.5"
+export function formatAmount(amount) {
+  const value = Number(amount) || 0;
+  return `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+}

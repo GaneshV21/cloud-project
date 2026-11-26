@@ -19,7 +19,7 @@ import {
   CustomSecondaryButton,
   CustomSelect,
 } from "../../utils/custom-input";
-import { getAvatarColor } from "../../utils/common";
+import { formatAmount, getAvatarColor } from "../../utils/common";
 import PATH from "../../utils/Path";
 import apiClient, { getErrorMessage } from "../../utils/api-client";
 import {
@@ -415,11 +415,12 @@ function CreateInstance() {
             </div>
             <Spin spinning={catalogLoading}>
               <div className="rounded-xl border-solid border-[1px] border-[#EAECF0] overflow-hidden">
-                <div className="grid grid-cols-[1.6fr_1fr_1fr_1fr] px-4 py-2 bg-[#F9FAFB] text-sm text-gray-500">
+                <div className="grid grid-cols-[1.6fr_1fr_1fr_1fr_1.1fr] px-4 py-2 bg-[#F9FAFB] text-sm text-gray-500">
                   <span>Flavor</span>
                   <span>vCPU</span>
                   <span>RAM</span>
                   <span>Disk</span>
+                  <span className="text-right">Price</span>
                 </div>
                 {visibleFlavors.map((f) => {
                   const selected = f.flavor_id === form.flavorId;
@@ -430,7 +431,7 @@ function CreateInstance() {
                       key={f.flavor_id}
                       disabled={disabled}
                       onClick={() => setField("flavorId", f.flavor_id)}
-                      className={`grid grid-cols-[1.6fr_1fr_1fr_1fr] items-center w-full px-4 py-3 text-left border-solid border-0 border-t-[1px] border-[#EAECF0] ${
+                      className={`grid grid-cols-[1.6fr_1fr_1fr_1fr_1.1fr] items-center w-full px-4 py-3 text-left border-solid border-0 border-t-[1px] border-[#EAECF0] ${
                         disabled
                           ? "bg-white opacity-50 cursor-not-allowed"
                           : selected
@@ -452,6 +453,12 @@ function CreateInstance() {
                       <span className="text-sm text-[#344054]">{f.vcpus} vCPU</span>
                       <span className="text-sm text-[#344054]">{f.ram_gb} GB</span>
                       <span className="text-sm text-[#344054]">{f.disk_gb} GB</span>
+                      <span className="text-right">
+                        <span className="text-sm font-semibold text-[#101828]">
+                          {formatAmount(f.amount)}
+                        </span>
+                        <span className="text-[12px] text-[#667085]"> /mo</span>
+                      </span>
                     </button>
                   );
                   return disabled ? (
@@ -605,7 +612,10 @@ function CreateInstance() {
             <SummaryRow label="Flavor">
               {flavor && (
                 <div className="flex flex-col items-end gap-1">
-                  <span>{flavor.name}</span>
+                  <span>
+                    {flavor.name}
+                    <span className="text-[#5142D4]"> · {formatAmount(flavor.amount)}/mo</span>
+                  </span>
                   <span className="flex flex-wrap justify-end gap-1">
                     <SpecChip>{flavor.vcpus} vCPU</SpecChip>
                     <SpecChip>{flavor.ram_gb} GB RAM</SpecChip>
@@ -623,6 +633,19 @@ function CreateInstance() {
                   .join(", ")}
             </SummaryRow>
             <SummaryRow label="Keypair">{keypair?.name}</SummaryRow>
+          </div>
+          {/* Cost of the chosen flavor, from the billamounts price list */}
+          <div className="flex items-end justify-between gap-3 p-3 rounded-xl bg-[#F8F7FF] border-solid border-[1px] border-[#E4E1FB]">
+            <div className="flex flex-col">
+              <span className="text-[13px] text-[#667085]">Estimated cost</span>
+              <span className="text-[12px] text-[#98A2B3]">
+                {flavor ? `${flavor.name} flavor` : "Pick a flavor to see the price"}
+              </span>
+            </div>
+            <span className="text-[22px] leading-7 font-semibold text-[#5142D4]">
+              {flavor ? formatAmount(flavor.amount) : "—"}
+              {flavor && <span className="text-[13px] font-normal text-[#667085]"> / month</span>}
+            </span>
           </div>
           {!ready && (
             <p className="flex items-center gap-2 text-[12px] text-[#667085]">

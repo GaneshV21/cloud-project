@@ -4,6 +4,7 @@ const { createWithUniqueId } = require("../utils/generate-id");
 const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 const { AVAILABILITY_ZONES, findZone } = require("../utils/availability-zones");
+const { getNetworkAmount } = require("../utils/bill-amounts");
 
 // Letters, numbers, dots, dashes and underscores; starts with a letter or number
 const NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
@@ -58,6 +59,16 @@ const badRequest = (res, message) => res.status(400).json({ data: {}, message })
 exports.listZones = async function (req, res, next) {
   try {
     res.status(200).json({ data: AVAILABILITY_ZONES, message: "Request Processed Successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Price of one network, from the billamounts collection
+exports.getNetworkAmount = async function (req, res, next) {
+  try {
+    const { name, amount } = await getNetworkAmount();
+    res.status(200).json({ data: { name, amount }, message: "Request Processed Successfully" });
   } catch (error) {
     next(error);
   }

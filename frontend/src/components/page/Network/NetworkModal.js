@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ConfigProvider, Modal } from "antd";
 import { CustomButton, CustomInput, CustomSecondaryButton } from "../../../utils/custom-input";
 import ZonePicker from "./ZonePicker";
+import { formatAmount } from "../../../utils/common";
 
 // Same rules as the backend
 const NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
@@ -29,7 +30,8 @@ const Label = ({ children }) => (
 const FieldError = ({ message }) =>
   message ? <p className="text-[12px] text-[#F04438] mt-1">{message}</p> : null;
 
-function NetworkModal({ open, zones, networks = [], onClose, onSave }) {
+// amount: price of one network (billamounts collection), null while unknown
+function NetworkModal({ open, zones, networks = [], amount, onClose, onSave }) {
   const [form, setForm] = useState({ name: "", cidr: "", zone: zones?.[0]?.zone_id });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -158,6 +160,19 @@ function NetworkModal({ open, zones, networks = [], onClose, onSave }) {
             />
             <FieldError message={errors.zone} />
           </div>
+
+          {amount !== null && amount !== undefined && (
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F8F7FF] border-solid border-[1px] border-[#E4E1FB]">
+              <div className="flex flex-col">
+                <span className="text-[13px] text-[#667085]">Estimated cost</span>
+                <span className="text-[12px] text-[#98A2B3]">Flat price per network</span>
+              </div>
+              <span className="text-[20px] font-semibold text-[#5142D4]">
+                {formatAmount(amount)}
+                <span className="text-[13px] font-normal text-[#667085]"> / month</span>
+              </span>
+            </div>
+          )}
         </div>
       </Modal>
     </ConfigProvider>

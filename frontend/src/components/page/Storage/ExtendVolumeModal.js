@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { ConfigProvider, Modal } from "antd";
 import { ArrowRightOutlined } from "@ant-design/icons";
 import { CustomButton, CustomInput, CustomSecondaryButton } from "../../../utils/custom-input";
+import { formatAmount } from "../../../utils/common";
 
-// Grows a volume; volumes can't shrink. volumeType: the volume's type ({ name, max_size_gb })
+// Grows a volume; volumes can't shrink. volumeType: the volume's type ({ name, max_size_gb, amount })
 function ExtendVolumeModal({ open, volume, volumeType, onClose, onSave }) {
   const current = volume?.size ?? 0;
   const max = volumeType?.max_size_gb;
@@ -76,6 +77,24 @@ function ExtendVolumeModal({ open, volume, volumeType, onClose, onSave }) {
               )}
             </div>
           </div>
+
+          {/* Monthly price before and after (price per GB from the billamounts collection) */}
+          {volumeType?.amount !== undefined && (
+            <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#F8F7FF] border-solid border-[1px] border-[#E4E1FB]">
+              <span className="text-[13px] text-[#667085]">
+                Monthly cost ({formatAmount(volumeType.amount)} per GB)
+              </span>
+              <span className="text-[14px] font-semibold text-[#101828]">
+                {formatAmount(current * volumeType.amount)}
+                {valid && (
+                  <>
+                    <ArrowRightOutlined className="mx-2 text-[11px] text-[#98A2B3]" />
+                    <span className="text-[#5142D4]">{formatAmount(next * volumeType.amount)}</span>
+                  </>
+                )}
+              </span>
+            </div>
+          )}
 
           <div>
             <p className="text-[13px] font-medium text-[#344054] mb-1">

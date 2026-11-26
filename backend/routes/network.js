@@ -5,6 +5,8 @@ const { AuthMiddleWare, requirePermission } = require("../middlewares/AuthMiddle
 
 // Availability zones (not tied to a project)
 router.get("/zones/:account_id", AuthMiddleWare, NetworkController.listZones);
+// Price of a network (not tied to a project)
+router.get("/amount/:account_id", AuthMiddleWare, NetworkController.getNetworkAmount);
 router.get(
   "/list/:account_id/:project_id",
   AuthMiddleWare,

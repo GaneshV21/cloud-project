@@ -15,6 +15,7 @@ import {
   NETWORK_CREATE,
   NETWORK_DELETE,
   NETWORK_LIST,
+  NETWORK_AMOUNT,
   NETWORK_ZONES,
 } from "../../../utils/api-endpoints";
 import NetworkModal from "./NetworkModal";
@@ -35,6 +36,8 @@ function Networks() {
   const [networkData, setNetworkData] = useState([]);
   const [networkCopyData, setNetworkCopyData] = useState([]);
   const [zones, setZones] = useState([]);
+  // Price of one network, from the billamounts collection
+  const [networkAmount, setNetworkAmount] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [modal, contextHolder] = Modal.useModal();
   const { can } = usePermissions();
@@ -157,10 +160,14 @@ function Networks() {
 
   useEffect(() => {
     if (!accountId) return;
-    apiClient
-      .get(NETWORK_ZONES(accountId))
-      .then((res) => setZones(res?.data?.data ?? []))
-      .catch((error) => message.error(getErrorMessage(error, "Couldn't load availability zones.")));
+    Promise.all([apiClient.get(NETWORK_ZONES(accountId)), apiClient.get(NETWORK_AMOUNT(accountId))])
+      .then(([zoneRes, amountRes]) => {
+        setZones(zoneRes?.data?.data ?? []);
+        setNetworkAmount(amountRes?.data?.data?.amount ?? null);
+      })
+      .catch((error) =>
+        message.error(getErrorMessage(error, "Couldn't load availability zones and pricing."))
+      );
   }, [accountId]);
 
   // Modal stays open (with the user's input) if the request fails
@@ -265,6 +272,7 @@ function Networks() {
         <NetworkModal
           open={createOpen}
           zones={zones}
+          amount={networkAmount}
           networks={networkData}
           onClose={() => setCreateOpen(false)}
           onSave={saveNetwork}
