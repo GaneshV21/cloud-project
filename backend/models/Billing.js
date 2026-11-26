@@ -1,51 +1,22 @@
 const mongoose = require("mongoose");
 
-const InstanceBillingSchema = new mongoose.Schema(
+// One billing record per account, created at signup.
+// Resource prices live in the billamounts collection (models/BillAmount.js).
+const BillingSchema = new mongoose.Schema(
   {
-    id: { type: String },
-    name: { type: String },
-    flavor_name: { type: String },
-    flavor_amount: { type: String },
-    status: { type: String },
-    created_time: { type: Date },
-    change_time: { type: Date },
-    deleted_time: { type: Date },
+    account_id: { type: String, index: { unique: true }, required: true },
+    // Root user of the account
+    user_id: { type: String, required: true },
+    name: { type: String, required: true },
+    email: { type: String, required: true },
+    billing_type: { type: String, enum: ["postpaid", "prepaid"], default: "postpaid" },
+    country: { type: String, default: "" },
+    state: { type: String, default: "" },
+    address: { type: String, default: "" },
+    phone: { type: String, default: "" },
   },
-  { _id: false },
+  { timestamps: true },
 );
 
-const NetworkBillingSchema = new mongoose.Schema(
-  {
-    id: { type: String },
-    name: { type: String },
-    network_amount: { type: String },
-    status: { type: String },
-    created_time: { type: Date },
-    change_time: { type: Date },
-    deleted_time: { type: Date },
-  },
-  { _id: false },
-);
-
-const VolumeBillingSchema = new mongoose.Schema(
-  {
-    id: { type: String },
-    name: { type: String },
-    volume_amount: { type: String },
-    volume_type: { type: String },
-    status: { type: String },
-    created_time: { type: Date },
-    change_time: { type: Date },
-    deleted_time: { type: Date },
-  },
-  { _id: false },
-);
-
-const BillingSchema = new mongoose.Schema({
-  user_id: { type: String },
-  instance: { type: [InstanceBillingSchema], default: [] },
-  network: { type: [NetworkBillingSchema], default: [] },
-  volume: { type: [VolumeBillingSchema], default: [] },
-});
-
+// Collection: billings
 module.exports = mongoose.model("billing", BillingSchema);

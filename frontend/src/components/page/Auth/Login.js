@@ -15,7 +15,8 @@ import { useDispatch } from "react-redux";
 import { setToken, setUser } from "../../../redux/AuthSlice";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+// Same rules as the backend: 8+ characters, a capital letter, a number, any special character
+const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/;
 const ACCOUNT_ID_REGEX = /^\d{10}$/;
 
 // Root user: email + password. Sub-user: account ID + email + password.

@@ -94,3 +94,14 @@ export const SUBUSER_DELETE = (accountId, subuserId) =>
 // Sets a sub-user's projects and role in each
 export const PROJECT_MANAGE_USER = (accountId, subuserId) =>
   `${URL}/project/manage-user/${accountId}/${subuserId}`;
+
+// Profile (the logged-in person, root user or sub-user)
+export const PROFILE_GET = (accountId) => `${URL}/profile/get/${accountId}`;
+export const PROFILE_UPDATE = (accountId) => `${URL}/profile/update/${accountId}`;
+export const PROFILE_CHANGE_PASSWORD = (accountId) =>
+  `${URL}/profile/change-password/${accountId}`;
+// range: 7 | 30 | 90 days
+export const ACTIVITY_OVERVIEW = (accountId, range) =>
+  `${URL}/profile/activity/overview/${accountId}?range=${range}`;
+export const ACTIVITY_RECENT = (accountId, limit) =>
+  `${URL}/profile/activity/recent/${accountId}?limit=${limit}`;

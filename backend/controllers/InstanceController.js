@@ -6,7 +6,8 @@ const Volume = require("../models/Volume");
 const { createWithUniqueId } = require("../utils/generate-id");
 const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
-const { FLAVORS, IMAGES, findFlavor, findImage, pickIp } = require("../utils/instance-options");
+const { IMAGES, findImage, pickIp } = require("../utils/instance-options");
+const { getFlavors, findFlavor } = require("../utils/bill-amounts");
 const { findZone } = require("../utils/availability-zones");
 
 // Letters, numbers, dots, dashes and underscores; starts with a letter or number
@@ -16,7 +17,7 @@ const badRequest = (res, message) => res.status(400).json({ data: {}, message })
 
 exports.listFlavors = async function (req, res, next) {
   try {
-    res.status(200).json({ data: FLAVORS, message: "Request Processed Successfully" });
+    res.status(200).json({ data: await getFlavors(), message: "Request Processed Successfully" });
   } catch (error) {
     next(error);
   }
@@ -63,7 +64,7 @@ exports.createInstance = async function (req, res, next) {
       );
     }
     if (!findZone(availability_zone)) return badRequest(res, "Select an availability zone");
-    const flavor = findFlavor(flavor_id);
+    const flavor = await findFlavor(flavor_id);
     if (!flavor) return badRequest(res, "Select a flavor");
     const image = findImage(image_id);
     if (!image) return badRequest(res, "Select an image");

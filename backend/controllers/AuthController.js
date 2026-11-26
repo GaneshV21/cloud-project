@@ -1,17 +1,26 @@
 const User = require("../models/User");
 const SubUser = require("../models/SubUser");
+const Billing = require("../models/Billing");
 const {
   hashPassword,
   comparePassword,
   generateToken,
 } = require("../utils/jwt");
 const { createWithUniqueId, generateAccountId } = require("../utils/generate-id");
+const { clientIp, logActivity } = require("../utils/activity-log");
 
 const ACCOUNT_ID_REGEX = /^\d{10}$/;
 
 exports.Signup = async function (req, res, next) {
   try {
     let { name, email, password } = req.body;
+    const clean = (value) => String(value ?? "").trim();
+    const profile = {
+      country: clean(req.body.country),
+      state: clean(req.body.state),
+      address: clean(req.body.address),
+      phone: clean(req.body.phone),
+    };
     let existUser = await User.findOne({ email });
     if (existUser) {
       return res.status(400).json({
@@ -31,11 +40,27 @@ exports.Signup = async function (req, res, next) {
             name,
             email,
             password: hashedPassword,
+            ...profile,
           }),
         3,
         generateAccountId,
       ),
     );
+    // Billing record for the new account. If it can't be created, undo the signup
+    // so the account never exists without billing.
+    try {
+      await Billing.create({
+        account_id: newUser.account_id,
+        user_id: newUser.user_id,
+        name: newUser.name,
+        email: newUser.email,
+        billing_type: "postpaid",
+        ...profile,
+      });
+    } catch (billingError) {
+      await User.deleteOne({ _id: newUser._id });
+      throw billingError;
+    }
     const userData = newUser.toJSON();
     sanitizeUser(userData);
 
@@ -67,6 +92,21 @@ const loginResponse = (person, user_id) => {
   return { ...userData, user_id, token };
 };
 
+// Login entry for the profile's activity overview and recent activity
+const recordLogin = (req, person, user_id) => {
+  const ip = clientIp(req);
+  logActivity({
+    account_id: person.account_id,
+    actor_id: user_id,
+    is_superuser: person.is_superuser,
+    category: "login",
+    module: "auth",
+    action: "login",
+    message: `Logged in from ${ip || "an unknown address"}`,
+    ip,
+  });
+};
+
 // Root user: email + password
 exports.Login = async function (req, res, next) {
   try {
@@ -85,6 +125,7 @@ exports.Login = async function (req, res, next) {
         message: "Verify the username and password are correct or not",
       });
     }
+    recordLogin(req, existUser, existUser.user_id);
     return res.status(200).json({
       data: loginResponse(existUser, existUser.user_id),
       message: "success",
@@ -110,6 +151,7 @@ exports.SubUserLogin = async function (req, res, next) {
     if (subUser.status !== "Active") {
       return res.status(403).json({ data: {}, message: "This user is inactive. Contact your account admin." });
     }
+    recordLogin(req, subUser, subUser.subuser_id);
     return res.status(200).json({
       data: loginResponse(subUser, subUser.subuser_id),
       message: "success",

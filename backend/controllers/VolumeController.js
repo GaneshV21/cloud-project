@@ -4,12 +4,8 @@ const { createWithUniqueId } = require("../utils/generate-id");
 const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 const { findZone } = require("../utils/availability-zones");
-const {
-  MIN_VOLUME_SIZE,
-  VOLUME_TYPES,
-  findVolumeType,
-  pickDevice,
-} = require("../utils/volume-options");
+const { MIN_VOLUME_SIZE, pickDevice } = require("../utils/volume-options");
+const { getVolumeTypes, findVolumeType } = require("../utils/bill-amounts");
 
 // Letters, numbers, dots, dashes and underscores; starts with a letter or number
 const NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
@@ -58,7 +54,7 @@ const withInstanceNames = async (scope, volumes) => {
 
 exports.listVolumeTypes = async function (req, res, next) {
   try {
-    res.status(200).json({ data: VOLUME_TYPES, message: "Request Processed Successfully" });
+    res.status(200).json({ data: await getVolumeTypes(), message: "Request Processed Successfully" });
   } catch (error) {
     next(error);
   }
@@ -97,7 +93,7 @@ exports.createVolume = async function (req, res, next) {
     if (description.length > MAX_DESCRIPTION) {
       return badRequest(res, `Description can be up to ${MAX_DESCRIPTION} characters`);
     }
-    const type = findVolumeType(volume_type);
+    const type = await findVolumeType(volume_type);
     if (!type) return badRequest(res, "Select a volume type");
     const sizeError = checkSize(size, type);
     if (sizeError) return badRequest(res, sizeError);
@@ -190,7 +186,8 @@ exports.extendVolume = async function (req, res, next) {
     const volume = await Volume.findOne({ account_id, project_id, volume_id });
     if (!volume) return volumeNotFound(res);
     const size = Number(req.body.size);
-    const type = findVolumeType(volume.volume_type);
+    const type = await findVolumeType(volume.volume_type);
+    if (!type) return badRequest(res, "This volume's type is no longer available");
     if (Number.isInteger(size) && size <= volume.size) {
       return badRequest(res, `New size must be more than the current ${volume.size} GB`);
     }

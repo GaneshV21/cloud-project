@@ -15,6 +15,11 @@ const AuthSchema = new mongoose.Schema({
   phone: { type: String, default: "" },
   address: { type: String, default: "" },
   country: { type: String, default: "" },
+  organization: { type: String, default: "" },
+  // When the password was last changed (null = never, since signup)
+  password_changed_at: { type: Date, default: null },
+  // Older accounts don't have it; the profile falls back to the _id's timestamp
+  createdAt: { type: Date, default: Date.now },
   // Project the user is working in (a project's project_id), "" when none is selected
   current_project_id: { type: String, default: "" },
   // Projects the user can use, with their role and permissions in each (admin in their own)

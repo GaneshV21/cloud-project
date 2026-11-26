@@ -1,0 +1,53 @@
+const BillAmount = require("../models/BillAmount");
+const { FLAVORS } = require("./instance-options");
+const { VOLUME_TYPES } = require("./volume-options");
+
+// Starting prices written to the billamounts collection the first time the app runs.
+// After that the database is the source of truth, so prices can be changed there.
+const DEFAULT_FLAVOR_AMOUNTS = {
+  "flv-gp-micro": 5,
+  "flv-gp-small": 10,
+  "flv-gp-medium": 20,
+  "flv-gp-large": 40,
+  "flv-co-large": 35,
+  "flv-co-xlarge": 70,
+  "flv-mo-large": 45,
+  "flv-mo-xlarge": 90,
+};
+// Per GB
+const DEFAULT_VOLUME_AMOUNTS = { standard: 1, ssd: 2, nvme: 4 };
+const DEFAULT_NETWORK_AMOUNT = 5;
+
+// Creates the billamounts document if missing, and adds any flavor or volume type
+// that isn't in it yet. Existing entries (and their amounts) are left alone.
+const seedBillAmounts = async () => {
+  const doc = (await BillAmount.findOne()) ?? new BillAmount();
+  const flavorIds = new Set(doc.flavor.map((f) => f.flavor_id));
+  const typeIds = new Set(doc.volume.map((v) => v.type_id));
+
+  FLAVORS.filter((f) => !flavorIds.has(f.flavor_id)).forEach((f) =>
+    doc.flavor.push({ ...f, amount: DEFAULT_FLAVOR_AMOUNTS[f.flavor_id] ?? 0 }),
+  );
+  VOLUME_TYPES.filter((t) => !typeIds.has(t.type_id)).forEach((t) =>
+    doc.volume.push({ ...t, amount: DEFAULT_VOLUME_AMOUNTS[t.type_id] ?? 0 }),
+  );
+  if (!doc.network.length) doc.network.push({ name: "Network", amount: DEFAULT_NETWORK_AMOUNT });
+
+  if (doc.isNew || doc.isModified()) await doc.save();
+};
+
+const getBillAmounts = async () => (await BillAmount.findOne().lean()) ?? { flavor: [], network: [], volume: [] };
+
+const getFlavors = async () => (await getBillAmounts()).flavor;
+const getVolumeTypes = async () => (await getBillAmounts()).volume;
+const findFlavor = async (flavor_id) => (await getFlavors()).find((f) => f.flavor_id === flavor_id);
+const findVolumeType = async (type_id) => (await getVolumeTypes()).find((t) => t.type_id === type_id);
+
+module.exports = {
+  seedBillAmounts,
+  getBillAmounts,
+  getFlavors,
+  getVolumeTypes,
+  findFlavor,
+  findVolumeType,
+};
