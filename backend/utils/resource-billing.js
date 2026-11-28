@@ -1,7 +1,6 @@
 const Billing = require("../models/Billing");
 const User = require("../models/User");
 
-const HOUR_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 
 const RESOURCES = {
@@ -90,57 +89,9 @@ const settleBillingLine = async (account_id, kind, id, { deleted = false, set = 
   throw new Error(`Could not update the ${kind} billing line for ${id}`);
 };
 
-// Cron step: charges every active line that has completed one or more full
-// hours since its change_time. Returns the number of lines charged.
-const chargeCompletedHours = async (now = new Date()) => {
-  const cutoff = new Date(now.getTime() - HOUR_MS);
-  const due = { deleted: false, change_time: { $lte: cutoff } };
-  const bills = await Billing.find({
-    $or: Object.keys(RESOURCES).map((kind) => ({ [kind]: { $elemMatch: due } })),
-  }).lean();
-
-  let charged = 0;
-  for (const bill of bills) {
-    for (const [kind, { idField, amountField }] of Object.entries(RESOURCES)) {
-      for (const line of bill[kind] ?? []) {
-        if (line.deleted || !(new Date(line.change_time) <= cutoff)) continue;
-
-        // Normally 1; more if the server was down for a while
-        const hours = Math.floor((now - new Date(line.change_time)) / HOUR_MS);
-        const charge = round2(hours * (line[amountField] || 0));
-        try {
-          const result = await Billing.updateOne(
-            {
-              _id: bill._id,
-              [kind]: {
-                $elemMatch: { [idField]: line[idField], deleted: false, change_time: line.change_time },
-              },
-            },
-            {
-              $set: {
-                [`${kind}.$.change_time`]: new Date(new Date(line.change_time).getTime() + hours * HOUR_MS),
-              },
-              $inc: {
-                [`${kind}.$.usage_amount`]: charge,
-                [`${kind}.$.total_usage_minutes`]: hours * 60,
-                amount_used: charge,
-              },
-            },
-          );
-          if (result.modifiedCount) charged++;
-        } catch (error) {
-          console.error(`Billing: failed to charge ${kind} ${line[idField]}:`, error?.message || error);
-        }
-      }
-    }
-  }
-  return charged;
-};
-
 module.exports = {
   RESOURCES,
   getOrCreateBilling,
   addBillingLine,
   settleBillingLine,
-  chargeCompletedHours,
 };

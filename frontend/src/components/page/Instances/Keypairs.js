@@ -11,7 +11,8 @@ import PageHeader from "../../../utils/page-header";
 import { toDetail } from "../../../utils/common";
 import Drawer from "../../../utils/drawer";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
-import { KEYPAIR_DELETE, KEYPAIR_LIST } from "../../../utils/api-endpoints";
+import { KEYPAIR_CREATE, KEYPAIR_DELETE, KEYPAIR_LIST } from "../../../utils/api-endpoints";
+import KeypairModal from "./KeypairModal";
 import { usePermissions } from "../../../utils/use-permissions";
 
 function Keypairs() {
@@ -29,6 +30,7 @@ function Keypairs() {
   const [keypairData, setKeypairData] = useState([]);
   const [keypairCopyData, setKeypairCopyData] = useState([]);
   const [modal, contextHolder] = Modal.useModal();
+  const [createOpen, setCreateOpen] = useState(false);
   const { can } = usePermissions();
 
   // Actions depend on the person's role in the project
@@ -104,6 +106,21 @@ function Keypairs() {
 
   const createKeypair = (e) => {
     e.stopPropagation();
+    setCreateOpen(true);
+  };
+
+  // Returns the new keypair (with its one-time private key) so the modal can show it;
+  // on failure the modal stays on the form with the user's input
+  const saveKeypair = async (payload) => {
+    try {
+      const res = await apiClient.post(KEYPAIR_CREATE(accountId, projectId), payload);
+      message.success(res?.data?.message || "Keypair created.");
+      fetchKeypairs();
+      return res?.data?.data;
+    } catch (error) {
+      message.error(getErrorMessage(error, "Couldn't create the keypair."));
+      return null;
+    }
   };
 
   // Keypairs of the project selected in the top bar
@@ -180,6 +197,14 @@ function Keypairs() {
           bordered
         />
       </div>
+      {createOpen && (
+        <KeypairModal
+          open={createOpen}
+          existingNames={keypairData.map((k) => k.name)}
+          onClose={() => setCreateOpen(false)}
+          onCreate={saveKeypair}
+        />
+      )}
       {keypairDetail?.state && (
         <Drawer
           item={keypairDetail?.data}

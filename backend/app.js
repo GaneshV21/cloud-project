@@ -25,7 +25,7 @@ require("./utils/bill-amounts")
   .catch((err) => console.error("Failed to seed bill amounts:", err));
 
 // Every minute: charge instances, networks and volumes that completed an hour
-require("./utils/billing-cron").startBillingCron();
+require("./utils/billing-cron");
 
 var app = express();
 

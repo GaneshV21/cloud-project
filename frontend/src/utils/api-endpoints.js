@@ -47,6 +47,8 @@ export const SECURITY_GROUP_LIST = (accountId, projectId) =>
 // Keypairs
 export const KEYPAIR_LIST = (accountId, projectId) =>
   `${URL}/keypair/list/${accountId}/${projectId}`;
+export const KEYPAIR_CREATE = (accountId, projectId) =>
+  `${URL}/keypair/create/${accountId}/${projectId}`;
 export const KEYPAIR_DELETE = (accountId, projectId, keypairId) =>
   `${URL}/keypair/delete/${accountId}/${projectId}/${keypairId}`;
 

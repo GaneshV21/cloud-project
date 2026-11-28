@@ -4,6 +4,13 @@ const { generateKeyPair } = require("../utils/jwt");
 const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 
+// Letters, numbers, dots, dashes and underscores; starts with a letter or number
+const NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
+// Only SSH keypairs (generateKeyPair makes an Ed25519 SSH key)
+const KEY_TYPES = ["ssh"];
+
+const badRequest = (res, message) => res.status(400).json({ data: {}, message });
+
 exports.listKeypair = async function (req, res, next) {
   try {
     let { account_id, project_id } = req.params;
@@ -26,7 +33,18 @@ exports.createKeypair = async function (req, res, next) {
     if ((await Keypair.countDocuments({ account_id, project_id })) >= QUOTAS.keypairs) {
       return quotaExceeded(res, `a project can have up to ${QUOTAS.keypairs} keypairs.`);
     }
-    const { name, type } = req.body;
+    const name = String(req.body.name ?? "").trim();
+    const type = String(req.body.type ?? "ssh").toLowerCase();
+    if (!NAME_REGEX.test(name)) {
+      return badRequest(
+        res,
+        "Name must be 1-63 letters, numbers, dots, dashes or underscores, starting with a letter or number",
+      );
+    }
+    if (!KEY_TYPES.includes(type)) return badRequest(res, "Key type must be ssh");
+    if (await Keypair.exists({ account_id, project_id, name })) {
+      return badRequest(res, "A keypair with this name already exists");
+    }
     const { private_key, public_key, fingerprint } = generateKeyPair();
     const keypairCreate = await createWithUniqueId((keypair_id) =>
       Keypair.create({
