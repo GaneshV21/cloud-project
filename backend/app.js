@@ -12,6 +12,7 @@ var volumeRouter = require("./routes/volume");
 var projectRouter = require("./routes/project");
 var keypairRouter = require("./routes/keypair");
 var subUserRouter = require("./routes/subuser");
+var billRouter = require("./routes/bill");
 var profileRouter = require("./routes/profile");
 const { activityLogger } = require("./utils/activity-log");
 const cors = require("cors");
@@ -46,6 +47,7 @@ app.use("/volume", volumeRouter);
 app.use("/project", projectRouter);
 app.use("/keypair", keypairRouter);
 app.use("/subuser", subUserRouter);
+app.use("/billing", billRouter);
 app.use("/profile", profileRouter);
 
 // error handler

@@ -99,6 +99,10 @@ export const SUBUSER_DELETE = (accountId, subuserId) =>
 export const PROJECT_MANAGE_USER = (accountId, subuserId) =>
   `${URL}/project/manage-user/${accountId}/${subuserId}`;
 
+// Billing (root user): month is "YYYY-MM", omitted for the current month
+export const BILLING_SUMMARY = (accountId, month) =>
+  `${URL}/billing/summary/${accountId}${month ? `?month=${month}` : ""}`;
+
 // Profile (the logged-in person, root user or sub-user)
 export const PROFILE_GET = (accountId) => `${URL}/profile/get/${accountId}`;
 export const PROFILE_UPDATE = (accountId) => `${URL}/profile/update/${accountId}`;

@@ -128,12 +128,15 @@ export const Menus = () => {
       : item;
 
   // Sub-users can pick projects, but users and roles belong to the account's root user
-  const visibleItems = items.map((item) => {
-    if (!isSuperuser && item.key === "iam") {
-      return { ...item, children: item.children.filter((c) => c.key === "projects") };
-    }
-    return item.children ? withLock({ ...item, children: item.children.map(withLock) }) : withLock(item);
-  });
+  // Billing is the root user's too, so sub-users don't see it
+  const visibleItems = items
+    .filter((item) => isSuperuser || item.key !== "billing")
+    .map((item) => {
+      if (!isSuperuser && item.key === "iam") {
+        return { ...item, children: item.children.filter((c) => c.key === "projects") };
+      }
+      return item.children ? withLock({ ...item, children: item.children.map(withLock) }) : withLock(item);
+    });
 
   const onClick = (e) => {
     if (isLocked(e.key)) {

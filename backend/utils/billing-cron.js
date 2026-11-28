@@ -1,5 +1,6 @@
 const cron = require("node-cron");
 const Billing = require("../models/Billing");
+const { chargeInc } = require("./resource-billing");
 const ONE_HOUR = 3600000;
 const round2 = (value) => Number(Number(value || 0).toFixed(2));
 
@@ -10,9 +11,8 @@ function chargeIfHourCompleted(line, hourlyAmount) {
     return 0;
   }
   const amount = round2(hourlyAmount);
+  // Next hour starts where this one ended (usage totals are added in saveLine)
   line.change_time = new Date(time.getTime() + ONE_HOUR);
-  line.total_usage_minutes = Number(line.total_usage_minutes || 0) + 60;
-  line.usage_amount = round2(Number(line.usage_amount || 0) + amount);
   return amount;
 }
 
@@ -24,12 +24,9 @@ async function saveLine(bill, array, idField, line, oldChangeTime, amount) {
       [array]: { $elemMatch: { [idField]: line[idField], deleted: false, change_time: oldChangeTime } },
     },
     {
-      $set: {
-        [`${array}.$.change_time`]: line.change_time,
-        [`${array}.$.total_usage_minutes`]: line.total_usage_minutes,
-        [`${array}.$.usage_amount`]: line.usage_amount,
-      },
-      $inc: { amount_used: amount },
+      $set: { [`${array}.$.change_time`]: line.change_time },
+      // usage_amount, total_usage_minutes, this month's usage and the account totals
+      $inc: chargeInc(array, amount, 60),
     },
   );
 }

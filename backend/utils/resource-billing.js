@@ -11,6 +11,23 @@ const RESOURCES = {
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+// Billing month of a date in IST, e.g. "2026-11"
+const IST_OFFSET_MS = 330 * MINUTE_MS;
+const monthKey = (date = new Date()) =>
+  new Date(new Date(date).getTime() + IST_OFFSET_MS).toISOString().slice(0, 7);
+
+// Adds a charge to the line, its month, and the account's totals ($inc fields)
+const chargeInc = (kind, amount, minutes, date = new Date()) => {
+  const month = monthKey(date);
+  return {
+    [`${kind}.$.usage_amount`]: amount,
+    [`${kind}.$.total_usage_minutes`]: minutes,
+    [`${kind}.$.monthly_usage.${month}`]: amount,
+    amount_used: amount,
+    [`monthly_usage.${month}`]: amount,
+  };
+};
+
 // Billing record for the account. Accounts that signed up before billing
 // existed get one now, from their root user.
 const getOrCreateBilling = async (account_id) => {
@@ -77,11 +94,7 @@ const settleBillingLine = async (account_id, kind, id, { deleted = false, set = 
       { account_id, [kind]: { $elemMatch: { ...active, change_time: line.change_time } } },
       {
         $set,
-        $inc: {
-          [`${kind}.$.usage_amount`]: charge,
-          [`${kind}.$.total_usage_minutes`]: minutes,
-          amount_used: charge,
-        },
+        $inc: chargeInc(kind, charge, minutes, now),
       },
     );
     if (result.modifiedCount) return charge;
@@ -92,6 +105,8 @@ const settleBillingLine = async (account_id, kind, id, { deleted = false, set = 
 module.exports = {
   RESOURCES,
   getOrCreateBilling,
+  monthKey,
+  chargeInc,
   addBillingLine,
   settleBillingLine,
 };

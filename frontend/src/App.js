@@ -81,9 +81,10 @@ function App() {
               <Route element={<RequireRoot />}>
                 <Route path={PATH.Users} element={<Users />} />
                 <Route path={PATH.Roles} element={<Roles />} />
+                {/* Billing is per account */}
+                <Route path={PATH.Billing} element={<Billing />} />
               </Route>
               <Route path={PATH.Profile} element={<Profile />} />
-              <Route path={PATH.Billing} element={<Billing />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />}></Route>

@@ -205,7 +205,7 @@ function VolumeModal({
                         <span className="text-[12px] text-[#667085]">{t.description}</span>
                         <span className="text-[13px] font-semibold text-[#101828] mt-1">
                           {formatAmount(t.amount)}
-                          <span className="text-[12px] font-normal text-[#667085]"> / GB / mo</span>
+                          <span className="text-[12px] font-normal text-[#667085]"> / GB / hr</span>
                         </span>
                       </button>
                     );

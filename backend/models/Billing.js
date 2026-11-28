@@ -13,6 +13,8 @@ const InstanceBillingSchema = new mongoose.Schema(
     flavor_amount: { type: Number, required: true },
     // Charged so far for this instance
     usage_amount: { type: Number, default: 0 },
+    // Charged per month, e.g. { "2026-11": 120 } (IST months)
+    monthly_usage: { type: mongoose.Schema.Types.Mixed, default: {} },
     total_usage_minutes: { type: Number, default: 0 },
     status: { type: String, default: "" },
     deleted: { type: Boolean, default: false },
@@ -32,6 +34,8 @@ const NetworkBillingSchema = new mongoose.Schema(
     // Per hour
     amount: { type: Number, required: true },
     usage_amount: { type: Number, default: 0 },
+    // Charged per month, e.g. { "2026-11": 120 } (IST months)
+    monthly_usage: { type: mongoose.Schema.Types.Mixed, default: {} },
     total_usage_minutes: { type: Number, default: 0 },
     status: { type: String, default: "" },
     deleted: { type: Boolean, default: false },
@@ -53,6 +57,8 @@ const VolumeBillingSchema = new mongoose.Schema(
     // Per hour: volume_size × the type's per-GB amount
     amount: { type: Number, required: true },
     usage_amount: { type: Number, default: 0 },
+    // Charged per month, e.g. { "2026-11": 120 } (IST months)
+    monthly_usage: { type: mongoose.Schema.Types.Mixed, default: {} },
     total_usage_minutes: { type: Number, default: 0 },
     status: { type: String, default: "" },
     deleted: { type: Boolean, default: false },
@@ -78,6 +84,8 @@ const BillingSchema = new mongoose.Schema(
     phone: { type: String, default: "" },
     // Total charged across all resources
     amount_used: { type: Number, default: 0 },
+    // Total charged per month across all resources, e.g. { "2026-11": 450.5 }
+    monthly_usage: { type: mongoose.Schema.Types.Mixed, default: {} },
     billing_history: { type: Array, default: [] },
     instance: { type: [InstanceBillingSchema], default: [] },
     network: { type: [NetworkBillingSchema], default: [] },
