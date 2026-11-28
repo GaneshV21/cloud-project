@@ -4,7 +4,7 @@ const { createWithUniqueId } = require("../utils/generate-id");
 const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 const { AVAILABILITY_ZONES, findZone } = require("../utils/availability-zones");
-const { getNetworkAmount } = require("../utils/bill-amounts");
+const { getNetworkAmount, listNetworkAmount } = require("../utils/bill-amounts");
 const { addBillingLine, settleBillingLine } = require("../utils/resource-billing");
 
 // Letters, numbers, dots, dashes and underscores; starts with a letter or number
@@ -68,7 +68,7 @@ exports.listZones = async function (req, res, next) {
 // Price of one network, from the billamounts collection
 exports.getNetworkAmount = async function (req, res, next) {
   try {
-    const { name, amount } = await getNetworkAmount();
+    const { name, amount } = await listNetworkAmount();
     res.status(200).json({ data: { name, amount }, message: "Request Processed Successfully" });
   } catch (error) {
     next(error);

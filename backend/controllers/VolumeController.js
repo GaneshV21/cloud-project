@@ -5,7 +5,7 @@ const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 const { findZone } = require("../utils/availability-zones");
 const { MIN_VOLUME_SIZE, pickDevice } = require("../utils/volume-options");
-const { getVolumeTypes, findVolumeType } = require("../utils/bill-amounts");
+const { listVolumeTypes, findVolumeType } = require("../utils/bill-amounts");
 const { addBillingLine, settleBillingLine } = require("../utils/resource-billing");
 
 const volumeAmount = (size, type) => Math.round(size * (type.amount || 0) * 100) / 100;
@@ -57,7 +57,7 @@ const withInstanceNames = async (scope, volumes) => {
 
 exports.listVolumeTypes = async function (req, res, next) {
   try {
-    res.status(200).json({ data: await getVolumeTypes(), message: "Request Processed Successfully" });
+    res.status(200).json({ data: await listVolumeTypes(), message: "Request Processed Successfully" });
   } catch (error) {
     next(error);
   }

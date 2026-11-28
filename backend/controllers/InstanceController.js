@@ -7,7 +7,7 @@ const { createWithUniqueId } = require("../utils/generate-id");
 const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 const { IMAGES, findImage, pickIp } = require("../utils/instance-options");
-const { getFlavors, findFlavor } = require("../utils/bill-amounts");
+const { listFlavors, findFlavor } = require("../utils/bill-amounts");
 const { addBillingLine, settleBillingLine } = require("../utils/resource-billing");
 const { findZone } = require("../utils/availability-zones");
 
@@ -18,7 +18,7 @@ const badRequest = (res, message) => res.status(400).json({ data: {}, message })
 
 exports.listFlavors = async function (req, res, next) {
   try {
-    res.status(200).json({ data: await getFlavors(), message: "Request Processed Successfully" });
+    res.status(200).json({ data: await listFlavors(), message: "Request Processed Successfully" });
   } catch (error) {
     next(error);
   }
