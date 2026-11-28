@@ -1,8 +1,5 @@
 const mongoose = require("mongoose");
 
-// Price list for billable resources. A single document holds every flavor,
-// volume type and the network charge (see utils/bill-amounts.js for the seed).
-
 const FlavorAmountSchema = new mongoose.Schema(
   {
     flavor_id: { type: String, required: true },
@@ -31,13 +28,13 @@ const VolumeTypeAmountSchema = new mongoose.Schema(
     description: { type: String, default: "" },
     iops: { type: String, default: "" },
     max_size_gb: { type: Number, required: true },
-    // Charge per GB
     amount: { type: Number, required: true },
   },
   { _id: false },
 );
 
 const BillAmountSchema = new mongoose.Schema({
+  billing_unit: { type: String, default: "hour" },
   flavor: { type: [FlavorAmountSchema], default: [] },
   network: { type: [NetworkAmountSchema], default: [] },
   volume: { type: [VolumeTypeAmountSchema], default: [] },

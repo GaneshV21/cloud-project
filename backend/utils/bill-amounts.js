@@ -4,6 +4,7 @@ const { VOLUME_TYPES } = require("./volume-options");
 
 // Starting prices written to the billamounts collection the first time the app runs.
 // After that the database is the source of truth, so prices can be changed there.
+// All amounts are per HOUR (billed hourly by utils/resource-billing.js).
 const DEFAULT_FLAVOR_AMOUNTS = {
   "flv-gp-micro": 5,
   "flv-gp-small": 10,
@@ -14,7 +15,7 @@ const DEFAULT_FLAVOR_AMOUNTS = {
   "flv-mo-large": 45,
   "flv-mo-xlarge": 90,
 };
-// Per GB
+// Per GB per hour
 const DEFAULT_VOLUME_AMOUNTS = { standard: 1, ssd: 2, nvme: 4 };
 const DEFAULT_NETWORK_AMOUNT = 5;
 
@@ -32,6 +33,8 @@ const seedBillAmounts = async () => {
     doc.volume.push({ ...t, amount: DEFAULT_VOLUME_AMOUNTS[t.type_id] ?? 0 }),
   );
   if (!doc.network.length) doc.network.push({ name: "Network", amount: DEFAULT_NETWORK_AMOUNT });
+  // Write billing_unit to documents created before it existed
+  if (doc.$isDefault("billing_unit")) doc.markModified("billing_unit");
 
   if (doc.isNew || doc.isModified()) await doc.save();
 };

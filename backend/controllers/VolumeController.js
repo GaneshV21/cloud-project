@@ -6,6 +6,9 @@ const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 const { findZone } = require("../utils/availability-zones");
 const { MIN_VOLUME_SIZE, pickDevice } = require("../utils/volume-options");
 const { getVolumeTypes, findVolumeType } = require("../utils/bill-amounts");
+const { addBillingLine, settleBillingLine } = require("../utils/resource-billing");
+
+const volumeAmount = (size, type) => Math.round(size * (type.amount || 0) * 100) / 100;
 
 // Letters, numbers, dots, dashes and underscores; starts with a letter or number
 const NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
@@ -122,6 +125,22 @@ exports.createVolume = async function (req, res, next) {
         ...attachment,
       }),
     );
+    // Start billing it: size × the type's hourly per-GB amount from the billamounts collection
+    try {
+      await addBillingLine(account_id, "volume", {
+        volume_id: volumeCreate.volume_id,
+        name,
+        project_id,
+        zone: availability_zone,
+        volume_type,
+        volume_size: size,
+        amount: volumeAmount(size, type),
+        status: volumeCreate.status,
+      });
+    } catch (billingError) {
+      await Volume.deleteOne({ volume_id: volumeCreate.volume_id });
+      throw billingError;
+    }
     res.status(200).json({
       data: volumeCreate,
       message: "Created Successfully",
@@ -193,6 +212,10 @@ exports.extendVolume = async function (req, res, next) {
     }
     const sizeError = checkSize(size, type);
     if (sizeError) return badRequest(res, sizeError);
+    // Bill the time so far at the old size, then continue at the new size's price
+    await settleBillingLine(account_id, "volume", volume_id, {
+      set: { volume_size: size, amount: volumeAmount(size, type) },
+    });
     volume.size = size;
     await volume.save();
     res.status(200).json({
@@ -255,6 +278,9 @@ exports.deleteVolume = async function (req, res, next) {
       return badRequest(res, "Detach the volume from its instance before deleting it");
     }
     const volumeDelete = await Volume.deleteOne({ account_id, project_id, volume_id });
+    if (volumeDelete.deletedCount) {
+      await settleBillingLine(account_id, "volume", volume_id, { deleted: true });
+    }
     res.status(200).json({
       data: volumeDelete,
       message: "Deleted Successfully",

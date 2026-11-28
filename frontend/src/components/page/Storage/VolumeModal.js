@@ -294,7 +294,7 @@ function VolumeModal({
                 <span className="text-[20px] font-semibold text-[#5142D4]">
                   {estimate !== null ? formatAmount(estimate) : "—"}
                   {estimate !== null && (
-                    <span className="text-[13px] font-normal text-[#667085]"> / month</span>
+                    <span className="text-[13px] font-normal text-[#667085]"> / hour</span>
                   )}
                 </span>
               </div>

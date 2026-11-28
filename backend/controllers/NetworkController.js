@@ -5,6 +5,7 @@ const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 const { AVAILABILITY_ZONES, findZone } = require("../utils/availability-zones");
 const { getNetworkAmount } = require("../utils/bill-amounts");
+const { addBillingLine, settleBillingLine } = require("../utils/resource-billing");
 
 // Letters, numbers, dots, dashes and underscores; starts with a letter or number
 const NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
@@ -137,6 +138,21 @@ exports.createNetwork = async function (req, res, next) {
         gatewayip: toIp(parsed.start + 1),
       }),
     );
+    // Start billing it (hourly network amount from the billamounts collection)
+    try {
+      const { amount } = await getNetworkAmount();
+      await addBillingLine(account_id, "network", {
+        network_id: networkCreate.network_id,
+        name,
+        project_id,
+        zone: availability_zone,
+        amount,
+        status: networkCreate.status,
+      });
+    } catch (billingError) {
+      await Network.deleteOne({ network_id: networkCreate.network_id });
+      throw billingError;
+    }
     res.status(200).json({
       data: networkCreate,
       message: "Created Successfully",
@@ -187,6 +203,9 @@ exports.deleteNetwork = async function (req, res, next) {
       });
     }
     const networkDelete = await Network.deleteOne({ account_id, project_id, network_id });
+    if (networkDelete.deletedCount) {
+      await settleBillingLine(account_id, "network", network_id, { deleted: true });
+    }
     res.status(200).json({
       data: networkDelete,
       message: "Deleted Successfully",

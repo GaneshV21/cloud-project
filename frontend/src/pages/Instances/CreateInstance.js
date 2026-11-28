@@ -457,7 +457,7 @@ function CreateInstance() {
                         <span className="text-sm font-semibold text-[#101828]">
                           {formatAmount(f.amount)}
                         </span>
-                        <span className="text-[12px] text-[#667085]"> /mo</span>
+                        <span className="text-[12px] text-[#667085]"> /hr</span>
                       </span>
                     </button>
                   );
@@ -614,7 +614,7 @@ function CreateInstance() {
                 <div className="flex flex-col items-end gap-1">
                   <span>
                     {flavor.name}
-                    <span className="text-[#5142D4]"> · {formatAmount(flavor.amount)}/mo</span>
+                    <span className="text-[#5142D4]"> · {formatAmount(flavor.amount)}/hr</span>
                   </span>
                   <span className="flex flex-wrap justify-end gap-1">
                     <SpecChip>{flavor.vcpus} vCPU</SpecChip>
@@ -644,7 +644,7 @@ function CreateInstance() {
             </div>
             <span className="text-[22px] leading-7 font-semibold text-[#5142D4]">
               {flavor ? formatAmount(flavor.amount) : "—"}
-              {flavor && <span className="text-[13px] font-normal text-[#667085]"> / month</span>}
+              {flavor && <span className="text-[13px] font-normal text-[#667085]"> / hour</span>}
             </span>
           </div>
           {!ready && (

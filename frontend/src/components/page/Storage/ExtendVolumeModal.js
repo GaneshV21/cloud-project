@@ -78,11 +78,11 @@ function ExtendVolumeModal({ open, volume, volumeType, onClose, onSave }) {
             </div>
           </div>
 
-          {/* Monthly price before and after (price per GB from the billamounts collection) */}
+          {/* Hourly price before and after (price per GB from the billamounts collection) */}
           {volumeType?.amount !== undefined && (
             <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#F8F7FF] border-solid border-[1px] border-[#E4E1FB]">
               <span className="text-[13px] text-[#667085]">
-                Monthly cost ({formatAmount(volumeType.amount)} per GB)
+                Hourly cost ({formatAmount(volumeType.amount)} per GB)
               </span>
               <span className="text-[14px] font-semibold text-[#101828]">
                 {formatAmount(current * volumeType.amount)}

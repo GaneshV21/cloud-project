@@ -169,7 +169,7 @@ function NetworkModal({ open, zones, networks = [], amount, onClose, onSave }) {
               </div>
               <span className="text-[20px] font-semibold text-[#5142D4]">
                 {formatAmount(amount)}
-                <span className="text-[13px] font-normal text-[#667085]"> / month</span>
+                <span className="text-[13px] font-normal text-[#667085]"> / hour</span>
               </span>
             </div>
           )}

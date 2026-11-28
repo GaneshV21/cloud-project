@@ -8,6 +8,7 @@ const { findUserProject, projectNotFound } = require("../utils/project-access");
 const { QUOTAS, quotaExceeded } = require("../utils/quotas");
 const { IMAGES, findImage, pickIp } = require("../utils/instance-options");
 const { getFlavors, findFlavor } = require("../utils/bill-amounts");
+const { addBillingLine, settleBillingLine } = require("../utils/resource-billing");
 const { findZone } = require("../utils/availability-zones");
 
 // Letters, numbers, dots, dashes and underscores; starts with a letter or number
@@ -119,6 +120,23 @@ exports.createInstance = async function (req, res, next) {
         securitygroup_ids,
       }),
     );
+    // Start billing it (hourly flavor amount from the billamounts collection)
+    try {
+      await addBillingLine(account_id, "instance", {
+        instance_id: instanceCreate.instance_id,
+        name,
+        project_id,
+        os_name: instanceCreate.os,
+        flavor_id: flavor.flavor_id,
+        flavor_name: flavor.name,
+        zone: availability_zone,
+        flavor_amount: flavor.amount,
+        status: instanceCreate.status,
+      });
+    } catch (billingError) {
+      await Instance.deleteOne({ instance_id: instanceCreate.instance_id });
+      throw billingError;
+    }
     res.status(200).json({
       data: instanceCreate,
       message: "Created Successfully",
@@ -157,6 +175,8 @@ exports.deleteInstance = async function (req, res, next) {
     });
     // Its volumes are detached, not deleted
     if (instanceDelete.deletedCount) {
+      // Charge the minutes since the last full hour and close the billing line
+      await settleBillingLine(account_id, "instance", instance_id, { deleted: true });
       await Volume.updateMany(
         { account_id, project_id, attached_to: instance_id },
         { status: "Available", attached_to: "", device: "" },
