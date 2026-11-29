@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { message, Table } from "antd";
+import { Table } from "antd";
 import {
   CalendarOutlined,
   CheckCircleFilled,
@@ -17,6 +17,7 @@ import { CustomButton, CustomSecondaryButton } from "../../../utils/custom-input
 import { formatAmount } from "../../../utils/common";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { BILLING_PAY } from "../../../utils/api-endpoints";
+import { messageComponent } from "../../../utils/message-component";
 
 const CARD = "bg-white border-solid border-[1px] border-[#EAECF0] rounded-xl";
 
@@ -282,10 +283,10 @@ export function PayInvoiceModal({ invoice, accountId, onClose, onPaid }) {
     setPaying(true);
     try {
       const res = await apiClient.post(BILLING_PAY(accountId, invoice.invoice_id));
-      message.success(res?.data?.message || "Invoice paid.");
+      messageComponent("success", res?.data?.message || "Invoice paid.");
       onPaid();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't pay the invoice."));
+      messageComponent("error", getErrorMessage(error, "Couldn't pay the invoice."));
     } finally {
       setPaying(false);
     }

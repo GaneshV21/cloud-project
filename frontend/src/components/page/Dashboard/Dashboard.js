@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { message, Spin } from "antd";
+import { Spin } from "antd";
 import {
   ArrowRightOutlined,
   CloudServerOutlined,
@@ -21,6 +21,7 @@ import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { PROJECT_SUMMARY } from "../../../utils/api-endpoints";
 import PATH from "../../../utils/Path";
 import { usePermissions } from "../../../utils/use-permissions";
+import { messageComponent } from "../../../utils/message-component";
 
 // One card per service: key in the summary API's counts, label, icon, page to open
 const SERVICES = [
@@ -41,7 +42,7 @@ const LockedCard = ({ service }) => {
   const Icon = service.icon;
   return (
     <div
-      onClick={() => message.warning("You are not allowed to access this")}
+      onClick={() => messageComponent("error", "You are not allowed to access this")}
       className="bg-[#F9FAFB] border-solid border-[1px] border-[#EAECF0] rounded-xl p-4 flex flex-col gap-4 cursor-not-allowed"
     >
       <div className="flex items-center justify-between">
@@ -128,7 +129,7 @@ function Dashboard() {
       setSummary(res?.data?.data ?? null);
     } catch (error) {
       setSummary(null);
-      message.error(getErrorMessage(error, "Couldn't load the project summary."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load the project summary."));
     } finally {
       setLoading(false);
     }

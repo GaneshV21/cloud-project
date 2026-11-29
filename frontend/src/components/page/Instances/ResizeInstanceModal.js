@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import FormModal from "../../../utils/form-modal";
-import { Spin, message } from "antd";
+import { Spin } from "antd";
 import { ArrowRightOutlined, CheckCircleFilled, ArrowsAltOutlined } from "@ant-design/icons";
 import { useSelector } from "react-redux";
 import { CustomButton, CustomSecondaryButton } from "../../../utils/custom-input";
 import { formatAmount } from "../../../utils/common";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { INSTANCE_FLAVORS } from "../../../utils/api-endpoints";
+import { messageComponent } from "../../../utils/message-component";
 
 // Pick a new flavor for an instance. Flavors with a smaller disk can't be picked.
 function ResizeInstanceModal({ open, instance, onClose, onSave }) {
@@ -21,7 +22,7 @@ function ResizeInstanceModal({ open, instance, onClose, onSave }) {
     apiClient
       .get(INSTANCE_FLAVORS(accountId))
       .then((res) => setFlavors(res?.data?.data ?? []))
-      .catch((error) => message.error(getErrorMessage(error, "Couldn't load flavors.")))
+      .catch((error) => messageComponent("error", getErrorMessage(error, "Couldn't load flavors.")))
       .finally(() => setLoading(false));
   }, [accountId]);
 

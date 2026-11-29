@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { message, Spin, Tooltip } from "antd";
+import { Spin, Tooltip } from "antd";
 import { CheckCircleFilled, InfoCircleOutlined } from "@ant-design/icons";
 import { FaWindows } from "react-icons/fa";
 import {
@@ -32,6 +32,7 @@ import {
   SECURITY_GROUP_LIST,
 } from "../../utils/api-endpoints";
 import ZonePicker from "../../components/page/Network/ZonePicker";
+import { messageComponent } from "../../utils/message-component";
 
 const BREADCRUMB = [
   { title: "Compute" },
@@ -172,7 +173,7 @@ function CreateInstance() {
         setZones(zoneRes?.data?.data ?? []);
       })
       .catch((error) =>
-        message.error(getErrorMessage(error, "Couldn't load zones, images and flavors."))
+        messageComponent("error", getErrorMessage(error, "Couldn't load zones, images and flavors."))
       )
       .finally(() => setCatalogLoading(false));
   }, [accountId]);
@@ -196,7 +197,7 @@ function CreateInstance() {
         setNetworks([]);
         setSecurityGroups([]);
         setKeypairs([]);
-        message.error(getErrorMessage(error, "Couldn't load the project's resources."));
+        messageComponent("error", getErrorMessage(error, "Couldn't load the project's resources."));
       })
       .finally(() => setProjectLoading(false));
   }, [accountId, form.projectId]);
@@ -269,14 +270,14 @@ function CreateInstance() {
         securitygroup_ids: form.securityGroupIds,
         keypair_id: form.keypairId,
       });
-      message.success(
+      messageComponent("success",
         form.projectId === currentProject?.project_id
           ? res?.data?.message || "Instance created."
           : `Instance created in ${project?.name}.`
       );
       navigate(PATH.Instances);
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't create the instance."));
+      messageComponent("error", getErrorMessage(error, "Couldn't create the instance."));
     } finally {
       setSaving(false);
     }

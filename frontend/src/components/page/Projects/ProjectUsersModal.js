@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
 import FormModal from "../../../utils/form-modal";
 import { TeamOutlined } from "@ant-design/icons";
-import { message } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import { CustomButton, CustomSelect, CustomSecondaryButton } from "../../../utils/custom-input";
 import { getAvatarColor } from "../../../utils/common";
 import { RoleSelect } from "../Users/ProjectAccessDrawer";
 import { loadUsers, saveUserAccess } from "../../../redux/UsersSlice";
 import { getErrorMessage } from "../../../utils/api-client";
+import { messageComponent } from "../../../utils/message-component";
 
 const userOption = (user, roleName) => ({
   value: user.email,
@@ -72,10 +72,10 @@ function ProjectUsersModal({ open, mode, project, onClose }) {
     setSaving(false);
     const failed = results.filter((r) => r.status === "rejected");
     if (failed.length) {
-      message.error(getErrorMessage(failed[0].reason, "Couldn't update some users."));
+      messageComponent("error", getErrorMessage(failed[0].reason, "Couldn't update some users."));
       return;
     }
-    message.success(isAssign ? "Users assigned." : "Users removed.");
+    messageComponent("success", isAssign ? "Users assigned." : "Users removed.");
     onClose();
   };
 

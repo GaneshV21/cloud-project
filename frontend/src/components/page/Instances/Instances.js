@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { Dropdown, message, Modal } from "antd";
+import { Dropdown, Modal } from "antd";
 import { useLocation, useNavigate } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
@@ -27,6 +27,7 @@ import SecurityGroupsModal from "./SecurityGroupsModal";
 import InstanceConsole from "./InstanceConsole";
 import { usePermissions } from "../../../utils/use-permissions";
 import { useDeleteModal } from "../../../utils/delete-modal";
+import { messageComponent } from "../../../utils/message-component";
 
 function Instances() {
   const navigate = useNavigate();
@@ -75,11 +76,11 @@ function Instances() {
   const runAction = async (action, record, body = {}, fallback = "Couldn't update the instance.") => {
     try {
       const res = await apiClient.put(INSTANCE_ACTION(action, accountId, projectId, record.instance_id), body);
-      message.success(res?.data?.message || "Done.");
+      messageComponent("success", res?.data?.message || "Done.");
       fetchInstances();
       return true;
     } catch (error) {
-      message.error(getErrorMessage(error, fallback));
+      messageComponent("error", getErrorMessage(error, fallback));
       return false;
     }
   };
@@ -145,9 +146,9 @@ function Instances() {
       onOk: async () => {
         try {
           const res = await apiClient.delete(INSTANCE_DELETE(accountId, projectId, record.instance_id));
-          message.success(res?.data?.message || "Instance deleted.");
+          messageComponent("success", res?.data?.message || "Instance deleted.");
         } catch (error) {
-          message.error(getErrorMessage(error, "Couldn't delete the instance."));
+          messageComponent("error", getErrorMessage(error, "Couldn't delete the instance."));
         }
         fetchInstances();
       },
@@ -240,7 +241,7 @@ function Instances() {
       setInstanceData(res?.data?.data ?? []);
     } catch (error) {
       setInstanceData([]);
-      message.error(getErrorMessage(error, "Couldn't load instances."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load instances."));
     } finally {
       setLoading(false);
     }

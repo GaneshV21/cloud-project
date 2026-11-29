@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { message } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import { CustomSelect } from "../../../utils/custom-input";
 import { getAvatarColor } from "../../../utils/common";
 import { getErrorMessage } from "../../../utils/api-client";
 import { loadProjects, selectProject } from "../../../redux/ProjectSlice";
 import PATH from "../../../utils/Path";
+import { messageComponent } from "../../../utils/message-component";
 
 const ProjectBadge = ({ name }) => (
   <div
@@ -28,7 +28,7 @@ function ProjectSwitcher() {
     try {
       await dispatch(loadProjects(accountId));
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't load projects."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load projects."));
     } finally {
       setLoading(false);
     }
@@ -46,7 +46,7 @@ function ProjectSwitcher() {
       // Full reload on the dashboard so every page starts fresh for the new project
       window.location.assign(PATH.Dashboard);
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't switch project."));
+      messageComponent("error", getErrorMessage(error, "Couldn't switch project."));
     }
   };
 

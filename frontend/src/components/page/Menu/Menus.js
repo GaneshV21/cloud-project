@@ -1,4 +1,4 @@
-import { ConfigProvider, Dropdown, Menu, message } from "antd";
+import { ConfigProvider, Dropdown, Menu } from "antd";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import cloudIcon from "../../../assets/images/cloudIcon.png";
 import { FaUserCircle } from "react-icons/fa";
@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { clearToken } from "../../../redux/AuthSlice";
 import ProjectSwitcher from "./ProjectSwitcher";
+import { messageComponent } from "../../../utils/message-component";
 const items = [
   {
     key: "cloudImage",
@@ -140,7 +141,7 @@ export const Menus = () => {
 
   const onClick = (e) => {
     if (isLocked(e.key)) {
-      message.warning("You are not allowed to access this");
+      messageComponent("error", "You are not allowed to access this");
       return;
     }
     const selectedItem = "/" + [...e?.keyPath].reverse().join("/");

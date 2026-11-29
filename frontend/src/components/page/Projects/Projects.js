@@ -15,7 +15,7 @@ import {
   UserAddOutlined,
   UserDeleteOutlined,
 } from "@ant-design/icons";
-import { Dropdown, message, Modal, Spin } from "antd";
+import { Dropdown, Modal, Spin } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import { getAvatarColor } from "../../../utils/common";
 import ProjectUsersModal from "./ProjectUsersModal";
@@ -30,6 +30,7 @@ import {
   PROJECT_UPDATE,
 } from "../../../utils/api-endpoints";
 import { useDeleteModal } from "../../../utils/delete-modal";
+import { messageComponent } from "../../../utils/message-component";
 
 // Resources that must be removed before a project can be deleted (keys from the summary API)
 const RESOURCES = [
@@ -82,7 +83,7 @@ function Projects() {
     try {
       await dispatch(loadProjects(accountId));
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't load projects."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load projects."));
     } finally {
       setLoading(false);
     }
@@ -98,7 +99,7 @@ function Projects() {
     try {
       await dispatch(selectProject(accountId, project));
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't select the project."));
+      messageComponent("error", getErrorMessage(error, "Couldn't select the project."));
     }
   };
 
@@ -118,16 +119,16 @@ function Projects() {
         // Also renames it in the top-bar switcher if it's the current project
         dispatch(upsertProject(updated));
         if (original.name !== updated.name) refreshUsers();
-        message.success(res?.data?.message || "Project updated.");
+        messageComponent("success", res?.data?.message || "Project updated.");
       } else {
         const res = await apiClient.post(PROJECT_CREATE(accountId), payload);
-        message.success(res?.data?.message || "Project created.");
+        messageComponent("success", res?.data?.message || "Project created.");
         // Reload: if this is the only project, the backend makes it the current one
         await fetchProjects();
       }
       setProjectModal(null);
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't save the project."));
+      messageComponent("error", getErrorMessage(error, "Couldn't save the project."));
     }
   };
 
@@ -168,7 +169,7 @@ function Projects() {
       counts = res?.data?.data?.counts ?? {};
       projectUsers = res?.data?.data?.users ?? [];
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't check the project's resources."));
+      messageComponent("error", getErrorMessage(error, "Couldn't check the project's resources."));
       return;
     }
 
@@ -225,13 +226,13 @@ function Projects() {
       onOk: async () => {
         try {
           const res = await apiClient.delete(PROJECT_DELETE(accountId, project.project_id));
-          message.success(res?.data?.message || "Project deleted.");
+          messageComponent("success", res?.data?.message || "Project deleted.");
           // Users lose their access to it
           refreshUsers();
           // Reload: if it was the current project the backend cleared it
           await fetchProjects();
         } catch (error) {
-          message.error(getErrorMessage(error, "Couldn't delete the project."));
+          messageComponent("error", getErrorMessage(error, "Couldn't delete the project."));
         }
       },
     });

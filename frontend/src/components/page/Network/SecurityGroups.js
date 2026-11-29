@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { Dropdown, message, Modal, Tooltip } from "antd";
+import { Dropdown, Modal, Tooltip } from "antd";
 import { useLocation, useNavigate } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
@@ -24,6 +24,7 @@ import { usePermissions } from "../../../utils/use-permissions";
 import SecurityGroupModal from "./SecurityGroupModal";
 import { securityGroupRulesPath } from "../../../utils/Path";
 import { useDeleteModal } from "../../../utils/delete-modal";
+import { messageComponent } from "../../../utils/message-component";
 
 const pluralRules = (count) => `${count} rule${count === 1 ? "" : "s"}`;
 
@@ -60,7 +61,7 @@ function SecurityGroups() {
       setQuota(res?.data?.quota ?? null);
     } catch (error) {
       setSecurityGroupData([]);
-      message.error(getErrorMessage(error, "Couldn't load security groups."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load security groups."));
     } finally {
       setLoading(false);
     }
@@ -72,15 +73,15 @@ function SecurityGroups() {
       if (groupModal.mode === "edit") {
         const id = groupModal.securityGroup.securitygroup_id;
         const res = await apiClient.put(SECURITY_GROUP_UPDATE(accountId, projectId, id), payload);
-        message.success(res?.data?.message || "Security group updated.");
+        messageComponent("success", res?.data?.message || "Security group updated.");
       } else {
         const res = await apiClient.post(SECURITY_GROUP_CREATE(accountId, projectId), payload);
-        message.success(res?.data?.message || "Security group created.");
+        messageComponent("success", res?.data?.message || "Security group created.");
       }
       setGroupModal(null);
       fetchSecurityGroups();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't save the security group."));
+      messageComponent("error", getErrorMessage(error, "Couldn't save the security group."));
     }
   };
 
@@ -104,10 +105,10 @@ function SecurityGroups() {
           const res = await apiClient.delete(
             SECURITY_GROUP_DELETE(accountId, projectId, group.securitygroup_id)
           );
-          message.success(res?.data?.message || "Security group deleted.");
+          messageComponent("success", res?.data?.message || "Security group deleted.");
           fetchSecurityGroups();
         } catch (error) {
-          message.error(getErrorMessage(error, "Couldn't delete the security group."));
+          messageComponent("error", getErrorMessage(error, "Couldn't delete the security group."));
           // Rules may have been added elsewhere in the meantime
           fetchSecurityGroups();
         }

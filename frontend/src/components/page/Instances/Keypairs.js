@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { Dropdown, message } from "antd";
+import { Dropdown } from "antd";
 import { useLocation } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
@@ -15,6 +15,7 @@ import { KEYPAIR_CREATE, KEYPAIR_DELETE, KEYPAIR_LIST } from "../../../utils/api
 import KeypairModal from "./KeypairModal";
 import { usePermissions } from "../../../utils/use-permissions";
 import { useDeleteModal } from "../../../utils/delete-modal";
+import { messageComponent } from "../../../utils/message-component";
 
 function Keypairs() {
   const [searchValue, setSearchValue] = useState("");
@@ -51,9 +52,9 @@ function Keypairs() {
       onOk: async () => {
         try {
           const res = await apiClient.delete(KEYPAIR_DELETE(accountId, projectId, record.keypair_id));
-          message.success(res?.data?.message || "Keypair deleted.");
+          messageComponent("success", res?.data?.message || "Keypair deleted.");
         } catch (error) {
-          message.error(getErrorMessage(error, "Couldn't delete the keypair."));
+          messageComponent("error", getErrorMessage(error, "Couldn't delete the keypair."));
         }
         fetchKeypairs();
       },
@@ -113,11 +114,11 @@ function Keypairs() {
   const saveKeypair = async (payload) => {
     try {
       const res = await apiClient.post(KEYPAIR_CREATE(accountId, projectId), payload);
-      message.success(res?.data?.message || "Keypair created.");
+      messageComponent("success", res?.data?.message || "Keypair created.");
       fetchKeypairs();
       return res?.data?.data;
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't create the keypair."));
+      messageComponent("error", getErrorMessage(error, "Couldn't create the keypair."));
       return null;
     }
   };
@@ -134,7 +135,7 @@ function Keypairs() {
       setKeypairData(res?.data?.data ?? []);
     } catch (error) {
       setKeypairData([]);
-      message.error(getErrorMessage(error, "Couldn't load keypairs."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load keypairs."));
     } finally {
       setLoading(false);
     }

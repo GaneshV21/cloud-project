@@ -1,4 +1,4 @@
-import { message, Typography } from "antd";
+import { Typography } from "antd";
 import {
   CustomButton,
   CustomCheckbox,
@@ -11,6 +11,7 @@ import { LeftSideSection } from "./LeftSideSection";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { SIGNUP } from "../../../utils/api-endpoints";
+import { messageComponent } from "../../../utils/message-component";
 const Signup = () => {
   const [name, setName] = useState({ value: "", isError: false });
   const [email, setEmail] = useState({ value: "", isError: false });
@@ -42,14 +43,14 @@ const Signup = () => {
       const data = await axios.post(SIGNUP, payload);
       const accountId = data?.data?.data?.account_id;
       // Sub-users log in with this number, so show it right away
-      message.success(
+      messageComponent("success",
         accountId
           ? `Account created. Your account ID is ${accountId}.`
           : data?.data?.message,
         8
       );
     } catch (error) {
-      message.error(error?.message);
+      messageComponent("error", error?.message);
     } finally {
       setLoading(false);
     }

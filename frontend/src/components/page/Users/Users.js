@@ -9,7 +9,7 @@ import {
   PlusOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
-import { Dropdown, message, Typography } from "antd";
+import { Dropdown, Typography } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import PageHeader from "../../../utils/page-header";
@@ -21,6 +21,7 @@ import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { SUBUSER_CREATE, SUBUSER_DELETE } from "../../../utils/api-endpoints";
 import CreateUserModal from "./CreateUserModal";
 import { useDeleteModal } from "../../../utils/delete-modal";
+import { messageComponent } from "../../../utils/message-component";
 
 function Users() {
   const [searchValue, setSearchValue] = useState("");
@@ -51,10 +52,10 @@ function Users() {
     setSavingAccess(true);
     try {
       const res = await dispatch(saveUserAccess(accountId, user.subuser_id, projects));
-      message.success(res?.data?.message || "Access updated.");
+      messageComponent("success", res?.data?.message || "Access updated.");
       setAccessUser(null);
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't update the user's access."));
+      messageComponent("error", getErrorMessage(error, "Couldn't update the user's access."));
     } finally {
       setSavingAccess(false);
     }
@@ -67,10 +68,10 @@ function Users() {
       onOk: async () => {
         try {
           const res = await apiClient.delete(SUBUSER_DELETE(accountId, record.subuser_id));
-          message.success(res?.data?.message || "User deleted.");
+          messageComponent("success", res?.data?.message || "User deleted.");
           await fetchUsers();
         } catch (error) {
-          message.error(getErrorMessage(error, "Couldn't delete the user."));
+          messageComponent("error", getErrorMessage(error, "Couldn't delete the user."));
         }
       },
     });
@@ -213,7 +214,7 @@ function Users() {
     try {
       await dispatch(loadUsers(accountId));
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't load users."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load users."));
     } finally {
       setLoading(false);
     }
@@ -232,11 +233,11 @@ function Users() {
         password,
         projects: toProjectRoles(projects, roles),
       });
-      message.success(res?.data?.message || "User created.");
+      messageComponent("success", res?.data?.message || "User created.");
       setCreateUserOpen(false);
       await fetchUsers();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't create the user."));
+      messageComponent("error", getErrorMessage(error, "Couldn't create the user."));
     }
   };
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { Dropdown, message, Tooltip } from "antd";
+import { Dropdown, Tooltip } from "antd";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import {
   DeleteOutlined,
@@ -27,6 +27,7 @@ import { usePermissions } from "../../../utils/use-permissions";
 import PATH from "../../../utils/Path";
 import RuleModal from "./RuleModal";
 import { useDeleteModal } from "../../../utils/delete-modal";
+import { messageComponent } from "../../../utils/message-component";
 
 // "Security Groups" links back to the table; the other crumbs are plain text
 const BREADCRUMB = [
@@ -76,7 +77,7 @@ function SecurityGroupRules() {
       setRules(res?.data?.data ?? []);
       setQuota(res?.data?.quota ?? null);
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't load rules."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load rules."));
     } finally {
       setLoading(false);
     }
@@ -91,14 +92,14 @@ function SecurityGroupRules() {
       .then((res) => setSecurityGroup(res?.data?.data ?? null))
       .catch((error) => {
         if (error?.response?.status === 404) setNotFound(true);
-        else message.error(getErrorMessage(error, "Couldn't load the security group."));
+        else messageComponent("error", getErrorMessage(error, "Couldn't load the security group."));
       });
     Promise.all([apiClient.get(RULE_TYPES(accountId)), apiClient.get(RULE_PROTOCOLS(accountId))])
       .then(([typeRes, protocolRes]) => {
         setTypes(typeRes?.data?.data ?? []);
         setProtocols(protocolRes?.data?.data ?? []);
       })
-      .catch((error) => message.error(getErrorMessage(error, "Couldn't load rule options.")));
+      .catch((error) => messageComponent("error", getErrorMessage(error, "Couldn't load rule options.")));
     fetchRules();
   }, [accountId, projectId, securityGroupId, fetchRules]);
 
@@ -123,15 +124,15 @@ function SecurityGroupRules() {
           RULE_UPDATE(accountId, projectId, securityGroupId, ruleModal.rule.security_group_rule_id),
           payload
         );
-        message.success(res?.data?.message || "Rule updated.");
+        messageComponent("success", res?.data?.message || "Rule updated.");
       } else {
         const res = await apiClient.post(RULE_CREATE(accountId, projectId, securityGroupId), payload);
-        message.success(res?.data?.message || "Rule added.");
+        messageComponent("success", res?.data?.message || "Rule added.");
       }
       setRuleModal(null);
       fetchRules();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't save the rule."));
+      messageComponent("error", getErrorMessage(error, "Couldn't save the rule."));
     }
   };
 
@@ -146,10 +147,10 @@ function SecurityGroupRules() {
           const res = await apiClient.delete(
             RULE_DELETE(accountId, projectId, securityGroupId, rule.security_group_rule_id)
           );
-          message.success(res?.data?.message || "Rule deleted.");
+          messageComponent("success", res?.data?.message || "Rule deleted.");
           fetchRules();
         } catch (error) {
-          message.error(getErrorMessage(error, "Couldn't delete the rule."));
+          messageComponent("error", getErrorMessage(error, "Couldn't delete the rule."));
         }
       },
     });

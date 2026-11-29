@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { ConfigProvider, Drawer, message, Spin, Typography } from "antd";
+import { ConfigProvider, Drawer, Spin, Typography } from "antd";
 import {
   ArrowDownOutlined,
   ArrowRightOutlined,
@@ -21,9 +21,11 @@ import {
   PROFILE_GET,
   PROFILE_UPDATE,
 } from "../../../utils/api-endpoints";
-import { setUser } from "../../../redux/AuthSlice";
+import { clearToken, setUser } from "../../../redux/AuthSlice";
+import { useNavigate } from "react-router-dom";
 import EditProfileModal from "./EditProfileModal";
 import ChangePasswordModal from "./ChangePasswordModal";
+import { messageComponent } from "../../../utils/message-component";
 
 const RANGES = [7, 30, 90];
 const RECENT_LIMIT = 5;
@@ -162,6 +164,7 @@ const ActivityItem = ({ log }) => (
 
 function Profile() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
   const accountId = user?.account_id;
   const [profile, setProfile] = useState(null);
@@ -181,7 +184,7 @@ function Profile() {
       const res = await apiClient.get(PROFILE_GET(accountId));
       setProfile(res?.data?.data ?? null);
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't load your profile."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load your profile."));
     } finally {
       setProfileLoading(false);
     }
@@ -208,7 +211,7 @@ function Profile() {
     apiClient
       .get(ACTIVITY_OVERVIEW(accountId, range))
       .then((res) => setOverview(res?.data?.data ?? null))
-      .catch((error) => message.error(getErrorMessage(error, "Couldn't load activity.")))
+      .catch((error) => messageComponent("error", getErrorMessage(error, "Couldn't load activity.")))
       .finally(() => setOverviewLoading(false));
   }, [accountId, range]);
 
@@ -219,7 +222,7 @@ function Profile() {
       setAllActivity({ loading: false, logs: res?.data?.data ?? [] });
     } catch (error) {
       setAllActivity(null);
-      message.error(getErrorMessage(error, "Couldn't load activity."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load activity."));
     }
   };
 
@@ -233,23 +236,24 @@ function Profile() {
       const nextUser = { ...user, name: updated?.name ?? user?.name };
       dispatch(setUser(nextUser));
       localStorage.setItem("user", JSON.stringify(nextUser));
-      message.success(res?.data?.message || "Profile updated.");
+      messageComponent("success", res?.data?.message || "Profile updated.");
       setEditOpen(false);
       fetchRecent();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't update your profile."));
+      messageComponent("error", getErrorMessage(error, "Couldn't update your profile."));
     }
   };
 
   const changePassword = async (payload) => {
     try {
-      const res = await apiClient.put(PROFILE_CHANGE_PASSWORD(accountId), payload);
-      setProfile((prev) => ({ ...prev, password_changed_at: res?.data?.data?.password_changed_at }));
-      message.success(res?.data?.message || "Password changed.");
+      await apiClient.put(PROFILE_CHANGE_PASSWORD(accountId), payload);
+      messageComponent("success", "Password changed. Please log in again with your new password.");
       setPasswordOpen(false);
-      fetchRecent();
+      // Sign out (clears the token and saved user), same as Logout in the top bar
+      dispatch(clearToken());
+      navigate("/login");
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't change your password."));
+      messageComponent("error", getErrorMessage(error, "Couldn't change your password."));
     }
   };
 
@@ -297,7 +301,7 @@ function Profile() {
         </div>
 
         {/* Personal information + security */}
-        <div className="grid grid-cols-1 xl:grid-cols-[1.3fr_1fr] gap-5">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           <Card icon={<UserOutlined />} title="Personal Information">
             <InfoRow label="Full Name">{profile?.name}</InfoRow>
             <InfoRow label="Email Address">{profile?.email}</InfoRow>

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import FormModal from "../../../utils/form-modal";
-import { Checkbox, Spin, message } from "antd";
+import { Checkbox, Spin } from "antd";
 import { SafetyOutlined } from "@ant-design/icons";
 import { useSelector } from "react-redux";
 import { CustomButton, CustomSecondaryButton } from "../../../utils/custom-input";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { SECURITY_GROUP_LIST } from "../../../utils/api-endpoints";
+import { messageComponent } from "../../../utils/message-component";
 
 // Choose which of the project's security groups the instance uses (at least one)
 function SecurityGroupsModal({ open, instance, projectId, onClose, onSave }) {
@@ -20,7 +21,7 @@ function SecurityGroupsModal({ open, instance, projectId, onClose, onSave }) {
     apiClient
       .get(SECURITY_GROUP_LIST(accountId, projectId))
       .then((res) => setGroups(res?.data?.data ?? []))
-      .catch((error) => message.error(getErrorMessage(error, "Couldn't load security groups.")))
+      .catch((error) => messageComponent("error", getErrorMessage(error, "Couldn't load security groups.")))
       .finally(() => setLoading(false));
   }, [accountId, projectId]);
 

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { LeftSideSection } from "./LeftSideSection";
-import { message, Typography } from "antd";
+import { Typography } from "antd";
 import { TeamOutlined, UserOutlined } from "@ant-design/icons";
 import {
   CustomButton,
@@ -13,6 +13,7 @@ import { LOGIN, SUBUSER_LOGIN } from "../../../utils/api-endpoints";
 import { getErrorMessage } from "../../../utils/api-client";
 import { useDispatch } from "react-redux";
 import { setToken, setUser } from "../../../redux/AuthSlice";
+import { messageComponent } from "../../../utils/message-component";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Same rules as the backend: 8+ characters, a capital letter, a number, any special character
@@ -81,10 +82,10 @@ function Login() {
       localStorage.setItem("user", JSON.stringify(user));
       dispatch(setToken(user.token));
       dispatch(setUser(user));
-      message.success(`Welcome back, ${user.name ?? ""}`.trim());
+      messageComponent("success", `Welcome back, ${user.name ?? ""}`.trim());
       navigate("/dashboard");
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't log in."));
+      messageComponent("error", getErrorMessage(error, "Couldn't log in."));
     } finally {
       setLoading(false);
     }

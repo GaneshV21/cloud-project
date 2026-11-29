@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import FormModal from "../../../utils/form-modal";
-import { Modal, message } from "antd";
+import { Modal } from "antd";
 import { CopyOutlined, DownloadOutlined, ExclamationCircleFilled, KeyOutlined } from "@ant-design/icons";
 import { CustomButton, CustomInput, CustomSecondaryButton } from "../../../utils/custom-input";
+import { messageComponent } from "../../../utils/message-component";
 
 const NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
 
@@ -49,9 +50,9 @@ function KeypairModal({ open, existingNames = [], onClose, onCreate }) {
   const copyKey = async () => {
     try {
       await navigator.clipboard.writeText(created.private_key);
-      message.success("Private key copied.");
+      messageComponent("success", "Private key copied.");
     } catch {
-      message.error("Couldn't copy. Use Download instead.");
+      messageComponent("error", "Couldn't copy. Use Download instead.");
     }
   };
 

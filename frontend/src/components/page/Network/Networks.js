@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { Dropdown, message, Modal } from "antd";
+import { Dropdown, Modal } from "antd";
 import { useLocation } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
@@ -21,6 +21,7 @@ import {
 import NetworkModal from "./NetworkModal";
 import { usePermissions } from "../../../utils/use-permissions";
 import { useDeleteModal } from "../../../utils/delete-modal";
+import { messageComponent } from "../../../utils/message-component";
 
 function Networks() {
   const [searchValue, setSearchValue] = useState("");
@@ -150,7 +151,7 @@ function Networks() {
       setNetworkData(res?.data?.data ?? []);
     } catch (error) {
       setNetworkData([]);
-      message.error(getErrorMessage(error, "Couldn't load networks."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load networks."));
     } finally {
       setLoading(false);
     }
@@ -168,7 +169,7 @@ function Networks() {
         setNetworkAmount(amountRes?.data?.data?.amount ?? null);
       })
       .catch((error) =>
-        message.error(getErrorMessage(error, "Couldn't load availability zones and pricing."))
+        messageComponent("error", getErrorMessage(error, "Couldn't load availability zones and pricing."))
       );
   }, [accountId]);
 
@@ -176,11 +177,11 @@ function Networks() {
   const saveNetwork = async (payload) => {
     try {
       const res = await apiClient.post(NETWORK_CREATE(accountId, projectId), payload);
-      message.success(res?.data?.message || "Network created.");
+      messageComponent("success", res?.data?.message || "Network created.");
       setCreateOpen(false);
       fetchNetworks();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't create the network."));
+      messageComponent("error", getErrorMessage(error, "Couldn't create the network."));
     }
   };
 
@@ -194,7 +195,7 @@ function Networks() {
           const res = await apiClient.delete(
             NETWORK_DELETE(accountId, projectId, network.network_id)
           );
-          message.success(res?.data?.message || "Network deleted.");
+          messageComponent("success", res?.data?.message || "Network deleted.");
           fetchNetworks();
         } catch (error) {
           modal.warning({

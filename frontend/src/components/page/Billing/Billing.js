@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import { message, Select, Spin, Table, Tabs } from "antd";
+import { Select, Spin, Table, Tabs } from "antd";
 import {
   ClockCircleOutlined,
   CloudServerOutlined,
@@ -17,6 +17,7 @@ import { formatAmount, getAvatarColor } from "../../../utils/common";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { BILLING_SUMMARY } from "../../../utils/api-endpoints";
 import { BillingTimeline, InvoicesCard, PayInvoiceModal, PaymentBanner } from "./BillingPayment";
+import { messageComponent } from "../../../utils/message-component";
 
 // One entry per billed service: key in the summary API, label, icon, accent color
 const SERVICES = [
@@ -269,7 +270,7 @@ function Billing() {
       setSummary(res?.data?.data ?? null);
     } catch (error) {
       setSummary(null);
-      message.error(getErrorMessage(error, "Couldn't load billing."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load billing."));
     } finally {
       setLoading(false);
     }

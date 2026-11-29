@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { Dropdown, message, Modal } from "antd";
+import { Dropdown, Modal } from "antd";
 import { useLocation } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
@@ -35,6 +35,7 @@ import ExtendVolumeModal from "./ExtendVolumeModal";
 import AttachmentsModal from "./AttachmentsModal";
 import { usePermissions } from "../../../utils/use-permissions";
 import { useDeleteModal } from "../../../utils/delete-modal";
+import { messageComponent } from "../../../utils/message-component";
 
 function Volumes() {
   const [searchValue, setSearchValue] = useState("");
@@ -210,7 +211,7 @@ function Volumes() {
       setVolumeData(res?.data?.data ?? []);
     } catch (error) {
       setVolumeData([]);
-      message.error(getErrorMessage(error, "Couldn't load volumes."));
+      messageComponent("error", getErrorMessage(error, "Couldn't load volumes."));
     } finally {
       setLoading(false);
     }
@@ -229,7 +230,7 @@ function Volumes() {
         setZones(zoneRes?.data?.data ?? []);
       })
       .catch((error) =>
-        message.error(getErrorMessage(error, "Couldn't load volume types and zones."))
+        messageComponent("error", getErrorMessage(error, "Couldn't load volume types and zones."))
       );
   }, [accountId]);
 
@@ -252,11 +253,11 @@ function Volumes() {
               payload
             )
           : await apiClient.post(VOLUME_CREATE(accountId, projectId), payload);
-      message.success(res?.data?.message || "Volume saved.");
+      messageComponent("success", res?.data?.message || "Volume saved.");
       setVolumeModal(null);
       fetchVolumes();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't save the volume."));
+      messageComponent("error", getErrorMessage(error, "Couldn't save the volume."));
     }
   };
 
@@ -266,11 +267,11 @@ function Volumes() {
         VOLUME_EXTEND(accountId, projectId, extendVolume.volume_id),
         { size }
       );
-      message.success(res?.data?.message || "Volume extended.");
+      messageComponent("success", res?.data?.message || "Volume extended.");
       setExtendVolume(null);
       fetchVolumes();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't extend the volume."));
+      messageComponent("error", getErrorMessage(error, "Couldn't extend the volume."));
     }
   };
 
@@ -279,21 +280,21 @@ function Volumes() {
       const res = await apiClient.put(VOLUME_ATTACH(accountId, projectId, attachmentsFor), {
         instance_id: instanceId,
       });
-      message.success(res?.data?.message || "Volume attached.");
+      messageComponent("success", res?.data?.message || "Volume attached.");
       setAttachmentsFor(null);
       fetchVolumes();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't attach the volume."));
+      messageComponent("error", getErrorMessage(error, "Couldn't attach the volume."));
     }
   };
 
   const detachVolume = async () => {
     try {
       const res = await apiClient.put(VOLUME_DETACH(accountId, projectId, attachmentsFor));
-      message.success(res?.data?.message || "Volume detached.");
+      messageComponent("success", res?.data?.message || "Volume detached.");
       await fetchVolumes();
     } catch (error) {
-      message.error(getErrorMessage(error, "Couldn't detach the volume."));
+      messageComponent("error", getErrorMessage(error, "Couldn't detach the volume."));
     }
   };
 
@@ -322,9 +323,9 @@ function Volumes() {
       onOk: async () => {
         try {
           const res = await apiClient.delete(VOLUME_DELETE(accountId, projectId, volume.volume_id));
-          message.success(res?.data?.message || "Volume deleted.");
+          messageComponent("success", res?.data?.message || "Volume deleted.");
         } catch (error) {
-          message.error(getErrorMessage(error, "Couldn't delete the volume."));
+          messageComponent("error", getErrorMessage(error, "Couldn't delete the volume."));
         }
         fetchVolumes();
       },
