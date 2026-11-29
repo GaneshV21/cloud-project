@@ -4,10 +4,8 @@ import { Modal, message } from "antd";
 import { CopyOutlined, DownloadOutlined, ExclamationCircleFilled, KeyOutlined } from "@ant-design/icons";
 import { CustomButton, CustomInput, CustomSecondaryButton } from "../../../utils/custom-input";
 
-// Same rule as the backend
 const NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
 
-// Saves the private key as <name>.pem
 const downloadKey = (name, privateKey) => {
   const url = URL.createObjectURL(new Blob([privateKey], { type: "application/x-pem-file" }));
   const link = document.createElement("a");
@@ -17,8 +15,6 @@ const downloadKey = (name, privateKey) => {
   URL.revokeObjectURL(url);
 };
 
-// Step 1: name the keypair. Step 2: the private key, shown once (the server never stores it).
-// onCreate(payload) resolves with the created keypair (including private_key), or throws.
 function KeypairModal({ open, existingNames = [], onClose, onCreate }) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -59,7 +55,6 @@ function KeypairModal({ open, existingNames = [], onClose, onCreate }) {
     }
   };
 
-  // Closing after creation needs a confirmation if the key was never downloaded
   const handleClose = () => {
     if (created && !downloaded) {
       Modal.confirm({
