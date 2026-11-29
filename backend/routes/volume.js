@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const VolumeController = require("../controllers/VolumeController");
 const { AuthMiddleWare, requirePermission } = require("../middlewares/AuthMiddleWare");
+const { blockIfSuspended } = require("../middlewares/BillingGuard");
 
 // Volume types (not tied to a project)
 router.get("/types/:account_id", AuthMiddleWare, VolumeController.listVolumeTypes);
@@ -15,6 +16,7 @@ router.post(
   "/create/:account_id/:project_id",
   AuthMiddleWare,
   requirePermission("volume", "create"),
+  blockIfSuspended,
   VolumeController.createVolume,
 );
 router.get(
@@ -33,6 +35,7 @@ router.put(
   "/extend/:account_id/:project_id/:volume_id",
   AuthMiddleWare,
   requirePermission("volume", "update"),
+  blockIfSuspended,
   VolumeController.extendVolume,
 );
 router.put(

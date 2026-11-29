@@ -16,6 +16,7 @@ import PageHeader from "../../../utils/page-header";
 import { formatAmount, getAvatarColor } from "../../../utils/common";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { BILLING_SUMMARY } from "../../../utils/api-endpoints";
+import { BillingTimeline, InvoicesCard, PayInvoiceModal, PaymentBanner } from "./BillingPayment";
 
 // One entry per billed service: key in the summary API, label, icon, accent color
 const SERVICES = [
@@ -284,6 +285,8 @@ function Billing() {
   const isCurrentMonth = summary?.is_current_month ?? true;
   const monthLabel = formatMonth(summary?.month);
   const account = summary?.account;
+  const payment = summary?.payment;
+  const [payingInvoice, setPayingInvoice] = useState(null);
 
   const inZone = useCallback(
     (list = []) => (zoneFilter === "all" ? list : list.filter((r) => r.zone === zoneFilter)),
@@ -368,6 +371,9 @@ function Billing() {
       </PageHeader>
 
       <div className="flex flex-col gap-5 mt-4">
+        {/* What's owed and what happens next (months[0] is the current month) */}
+        <PaymentBanner payment={payment} currentMonth={summary?.months?.[0]} onPay={setPayingInvoice} />
+
         {/* Account */}
         <div className={`${CARD} p-5 flex items-center gap-4`}>
           <div
@@ -443,6 +449,10 @@ function Billing() {
           />
         </div>
 
+        {/* Invoices and how postpaid billing works */}
+        <InvoicesCard payment={payment} loading={loading} onPay={setPayingInvoice} />
+        <BillingTimeline payment={payment} />
+
         {/* By service */}
         <div className="grid grid-cols-3 gap-4">
           {SERVICES.map((service) => (
@@ -517,6 +527,18 @@ function Billing() {
           />
         </div>
       </div>
+
+      {payingInvoice && (
+        <PayInvoiceModal
+          invoice={payingInvoice}
+          accountId={accountId}
+          onClose={() => setPayingInvoice(null)}
+          onPaid={() => {
+            setPayingInvoice(null);
+            fetchSummary();
+          }}
+        />
+      )}
     </>
   );
 }

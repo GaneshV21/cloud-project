@@ -28,6 +28,9 @@ require("./utils/bill-amounts")
 // Every minute: charge instances, networks and volumes that completed an hour
 require("./utils/billing-cron");
 
+// Daily: invoice last month on the 1st, suspend / terminate accounts with unpaid invoices
+require("./utils/billing-cycle-cron");
+
 var app = express();
 
 app.use(logger("dev"));

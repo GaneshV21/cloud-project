@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const NetworkController = require("../controllers/NetworkController");
 const { AuthMiddleWare, requirePermission } = require("../middlewares/AuthMiddleWare");
+const { blockIfSuspended } = require("../middlewares/BillingGuard");
 
 // Availability zones (not tied to a project)
 router.get("/zones/:account_id", AuthMiddleWare, NetworkController.listZones);
@@ -17,6 +18,7 @@ router.post(
   "/create/:account_id/:project_id",
   AuthMiddleWare,
   requirePermission("network", "create"),
+  blockIfSuspended,
   NetworkController.createNetwork,
 );
 router.get(

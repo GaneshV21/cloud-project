@@ -107,6 +107,8 @@ export const PROJECT_MANAGE_USER = (accountId, subuserId) =>
 // Billing (root user): month is "YYYY-MM", omitted for the current month
 export const BILLING_SUMMARY = (accountId, month) =>
   `${URL}/billing/summary/${accountId}${month ? `?month=${month}` : ""}`;
+// Pay one invoice (POST)
+export const BILLING_PAY = (accountId, invoiceId) => `${URL}/billing/pay/${accountId}/${invoiceId}`;
 
 // Profile (the logged-in person, root user or sub-user)
 export const PROFILE_GET = (accountId) => `${URL}/profile/get/${accountId}`;

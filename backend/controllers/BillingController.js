@@ -3,6 +3,16 @@ const Project = require("../models/Project");
 const { AVAILABILITY_ZONES } = require("../utils/availability-zones");
 const { getVolumeTypes } = require("../utils/bill-amounts");
 const { RESOURCES, getOrCreateBilling, monthKey, isBillingPaused } = require("../utils/resource-billing");
+const {
+  GST_RATE,
+  SGST_RATE,
+  DUE_DAYS,
+  WARNING_DAYS,
+  TERMINATE_DAYS,
+  oldestUnpaid,
+  dueTimeline,
+  payInvoice,
+} = require("../utils/billing-cycle");
 
 const MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 const HOUR_MS = 3600000;
@@ -159,9 +169,55 @@ exports.getSummary = async function (req, res, next) {
         by_type: byType,
         by_zone: byZone,
         resources,
+        payment: paymentSummary(bill),
       },
       message: "Request Processed Successfully",
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Invoices, what's owed, and which step of the unpaid-invoice timeline the account is on
+const paymentSummary = (bill) => {
+  const invoices = [...(bill.billing_history ?? [])].sort((a, b) => b.month.localeCompare(a.month));
+  const unpaid = invoices.filter((inv) => inv.status === "Unpaid");
+  const oldest = oldestUnpaid(bill);
+  const timeline = oldest ? dueTimeline(oldest) : null;
+
+  // active: nothing owed | due: unpaid, before the due date | suspended | terminated
+  let state = "active";
+  if (bill.terminate_account) state = "terminated";
+  else if (bill.suspend_account) state = "suspended";
+  else if (oldest) state = "due";
+
+  return {
+    state,
+    outstanding: round2(unpaid.reduce((sum, inv) => sum + inv.total, 0)),
+    unpaid_count: unpaid.length,
+    oldest_unpaid: oldest ? { invoice_id: oldest.invoice_id, month: oldest.month, total: oldest.total } : null,
+    timeline,
+    warned: !!bill.pre_terminate_warning,
+    suspended_at: bill.suspended_at,
+    terminated_at: bill.terminated_at,
+    rules: {
+      gst_rate: GST_RATE,
+      sgst_rate: SGST_RATE,
+      due_days: DUE_DAYS,
+      warning_days: WARNING_DAYS,
+      terminate_days: TERMINATE_DAYS,
+    },
+    invoices,
+  };
+};
+
+// POST /billing/pay/:account_id/:invoice_id — pays one invoice (simulated payment, no gateway)
+exports.payInvoice = async function (req, res, next) {
+  try {
+    const { account_id, invoice_id } = req.params;
+    const { invoice, error, status } = await payInvoice(account_id, invoice_id);
+    if (error) return res.status(status).json({ data: {}, message: error });
+    res.status(200).json({ data: invoice, message: `Invoice ${invoice_id} paid` });
   } catch (error) {
     next(error);
   }

@@ -3,6 +3,7 @@ const router = express.Router();
 const InstanceController = require("../controllers/InstanceController");
 const InstanceActionController = require("../controllers/InstanceActionController");
 const { AuthMiddleWare, requirePermission } = require("../middlewares/AuthMiddleWare");
+const { blockIfSuspended } = require("../middlewares/BillingGuard");
 
 router.get("/flavors/:account_id", AuthMiddleWare, InstanceController.listFlavors);
 router.get("/images/:account_id", AuthMiddleWare, InstanceController.listImages);
@@ -17,6 +18,7 @@ router.post(
   "/create/:account_id/:project_id",
   AuthMiddleWare,
   requirePermission("instance", "create"),
+  blockIfSuspended,
   InstanceController.createInstance,
 );
 router.get(
@@ -37,6 +39,7 @@ router.put(
   "/resize/:account_id/:project_id/:instance_id",
   AuthMiddleWare,
   requirePermission("instance", "update"),
+  blockIfSuspended,
   InstanceActionController.resizeInstance,
 );
 router.put(
@@ -55,6 +58,7 @@ router.put(
   "/start/:account_id/:project_id/:instance_id",
   AuthMiddleWare,
   requirePermission("instance", "update"),
+  blockIfSuspended,
   InstanceActionController.startInstance,
 );
 router.put(
