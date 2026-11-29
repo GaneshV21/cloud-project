@@ -2,8 +2,6 @@ const { createClient } = require("redis");
 require("dotenv").config({ quiet: true });
 
 // Redis cache for data that rarely changes (e.g. the billamounts price list).
-// Optional: if Redis isn't reachable, every call simply falls through to the loader,
-// so the app keeps working, just without caching.
 const REDIS_URL = process.env.REDIS_URL || "redis://127.0.0.1:6379";
 const RETRY_AFTER_MS = 30 * 1000;
 
@@ -41,8 +39,7 @@ const getClient = async () => {
   return connecting;
 };
 
-// Returns the cached value for key; on a miss runs loader(), stores the result for
-// ttlSeconds and returns it. Redis errors never fail the request.
+
 const getOrSet = async (key, ttlSeconds, loader) => {
   const redis = await getClient();
   if (redis) {

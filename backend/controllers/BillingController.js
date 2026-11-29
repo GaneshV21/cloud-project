@@ -2,7 +2,7 @@ const Billing = require("../models/Billing");
 const Project = require("../models/Project");
 const { AVAILABILITY_ZONES } = require("../utils/availability-zones");
 const { getVolumeTypes } = require("../utils/bill-amounts");
-const { RESOURCES, getOrCreateBilling, monthKey } = require("../utils/resource-billing");
+const { RESOURCES, getOrCreateBilling, monthKey, isBillingPaused } = require("../utils/resource-billing");
 
 const MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 const HOUR_MS = 3600000;
@@ -64,7 +64,9 @@ exports.getSummary = async function (req, res, next) {
         if (!(monthUsage > 0 || (isCurrentMonth && active))) continue;
 
         const hourly = Number(line[amountField]) || 0;
-        const countsActive = isCurrentMonth && active;
+        // Shut-off instances are listed but not charged, so they don't count as active
+        const paused = isBillingPaused(line);
+        const countsActive = isCurrentMonth && active && !paused;
         if (!zones.has(line.zone)) {
           zones.set(line.zone, {
             zone: line.zone,
@@ -99,7 +101,7 @@ exports.getSummary = async function (req, res, next) {
           month_usage: monthUsage,
           total_usage_amount: round2(line.usage_amount),
           total_usage_minutes: line.total_usage_minutes ?? 0,
-          status: active ? "Active" : "Deleted",
+          status: !active ? "Deleted" : paused ? "Shutoff" : "Active",
           created_time: line.created_time,
           deleted_time: line.deleted_time,
           // When this resource is next charged its hourly amount (active only)

@@ -1,6 +1,6 @@
 const cron = require("node-cron");
 const Billing = require("../models/Billing");
-const { chargeInc } = require("./resource-billing");
+const { chargeInc, isBillingPaused } = require("./resource-billing");
 const ONE_HOUR = 3600000;
 const round2 = (value) => Number(Number(value || 0).toFixed(2));
 
@@ -34,7 +34,8 @@ async function saveLine(bill, array, idField, line, oldChangeTime, amount) {
 // Charges every line in one resource array of the bill
 async function handleResource(bill, array, idField, amountField) {
   for (const line of bill[array]) {
-    if (line.deleted) continue;
+    // Deleted, or shut off (not charged until it's started again)
+    if (line.deleted || isBillingPaused(line)) continue;
     const oldChangeTime = line.change_time;
     const amount = chargeIfHourCompleted(line, line[amountField]);
     if (amount > 0) {

@@ -5,14 +5,26 @@ import { useLocation, useNavigate } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
 import { CustomButton } from "../../../utils/custom-input";
-import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import {
+  ArrowsAltOutlined,
+  CodeOutlined,
+  DeleteOutlined,
+  PlayCircleOutlined,
+  PlusOutlined,
+  PoweroffOutlined,
+  ReloadOutlined,
+  SafetyOutlined,
+} from "@ant-design/icons";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import PageHeader from "../../../utils/page-header";
 import { getStatus, toDetail } from "../../../utils/common";
 import Drawer from "../../../utils/drawer";
 import PATH from "../../../utils/Path";
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
-import { INSTANCE_DELETE, INSTANCE_LIST } from "../../../utils/api-endpoints";
+import { INSTANCE_ACTION, INSTANCE_DELETE, INSTANCE_LIST } from "../../../utils/api-endpoints";
+import ResizeInstanceModal from "./ResizeInstanceModal";
+import SecurityGroupsModal from "./SecurityGroupsModal";
+import InstanceConsole from "./InstanceConsole";
 import { usePermissions } from "../../../utils/use-permissions";
 
 function Instances() {
@@ -33,15 +45,96 @@ function Instances() {
   const [modal, contextHolder] = Modal.useModal();
   const { can } = usePermissions();
 
-  // Actions depend on the person's role in the project
-  const actionItems = [
-    can("instance", "delete") && {
-      key: "delete",
-      label: "Delete Instance",
-      icon: <DeleteOutlined />,
-      danger: true,
-    },
-  ].filter(Boolean);
+  const [resizeFor, setResizeFor] = useState(null);
+  const [securityGroupsFor, setSecurityGroupsFor] = useState(null);
+  const [consoleFor, setConsoleFor] = useState(null);
+
+  // Actions depend on the instance's state and the person's role in the project
+  const actionItemsFor = (record) => {
+    const running = record.status === "Running";
+    const canUpdate = can("instance", "update");
+    const items = [
+      can("instance", "read") && running && { key: "console", label: "Console", icon: <CodeOutlined /> },
+      canUpdate && !running && { key: "start", label: "Start Instance", icon: <PlayCircleOutlined /> },
+      canUpdate && running && { key: "reboot", label: "Reboot Instance", icon: <ReloadOutlined /> },
+      canUpdate && running && { key: "shutoff", label: "Shut Off Instance", icon: <PoweroffOutlined /> },
+      canUpdate && { key: "resize", label: "Resize Instance", icon: <ArrowsAltOutlined /> },
+      canUpdate && { key: "security-groups", label: "Edit Security Groups", icon: <SafetyOutlined /> },
+    ].filter(Boolean);
+    if (can("instance", "delete")) {
+      if (items.length) items.push({ type: "divider" });
+      items.push({ key: "delete", label: "Delete Instance", icon: <DeleteOutlined />, danger: true });
+    }
+    return items;
+  };
+  const hasAnyAction = can("instance", "read") || can("instance", "update") || can("instance", "delete");
+
+  // PUT an instance action; returns true when it worked
+  const runAction = async (action, record, body = {}, fallback = "Couldn't update the instance.") => {
+    try {
+      const res = await apiClient.put(INSTANCE_ACTION(action, accountId, projectId, record.instance_id), body);
+      message.success(res?.data?.message || "Done.");
+      fetchInstances();
+      return true;
+    } catch (error) {
+      message.error(getErrorMessage(error, fallback));
+      return false;
+    }
+  };
+
+  const confirmAction = (record, { title, content, okText, action, danger }) =>
+    modal.confirm({
+      title,
+      content,
+      okText,
+      okButtonProps: danger ? { danger: true } : undefined,
+      onOk: () => runAction(action, record),
+    });
+
+  const onAction = (key, record) => {
+    switch (key) {
+      case "console":
+        return setConsoleFor(record);
+      case "start":
+        return runAction("start", record, {}, "Couldn't start the instance.");
+      case "reboot":
+        return confirmAction(record, {
+          title: `Reboot "${record.name}"?`,
+          content: "The instance restarts and is unreachable for a moment. Billing continues as normal.",
+          okText: "Reboot",
+          action: "reboot",
+        });
+      case "shutoff":
+        return confirmAction(record, {
+          title: `Shut off "${record.name}"?`,
+          content:
+            "The time it has run so far is charged, then billing pauses until you start it again.",
+          okText: "Shut Off",
+          action: "shutoff",
+          danger: true,
+        });
+      case "resize":
+        return setResizeFor(record);
+      case "security-groups":
+        return setSecurityGroupsFor(record);
+      case "delete":
+        return deleteInstance(record);
+      default:
+        return null;
+    }
+  };
+
+  const saveResize = async (flavor_id) => {
+    if (await runAction("resize", resizeFor, { flavor_id }, "Couldn't resize the instance.")) {
+      setResizeFor(null);
+    }
+  };
+
+  const saveSecurityGroups = async (securitygroup_ids) => {
+    if (await runAction("security-groups", securityGroupsFor, { securitygroup_ids }, "Couldn't update security groups.")) {
+      setSecurityGroupsFor(null);
+    }
+  };
 
   const deleteInstance = (record) => {
     modal.confirm({
@@ -111,20 +204,21 @@ function Instances() {
       title: "Actions",
       key: "actions",
       width: 60,
-      render: (_, record) => (
-        <Dropdown
-          menu={{
-            items: actionItems,
-            onClick: ({ key }) => key === "delete" && deleteInstance(record),
-          }}
-          trigger={["click"]}
-          placement="bottomRight"
-        >
-          <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
-        </Dropdown>
-      ),
+      render: (_, record) => {
+        const items = actionItemsFor(record);
+        if (!items.length) return null;
+        return (
+          <Dropdown
+            menu={{ items, onClick: ({ key }) => onAction(key, record) }}
+            trigger={["click"]}
+            placement="bottomRight"
+          >
+            <HiOutlineDotsVertical className="text-gray-600 text-lg cursor-pointer" />
+          </Dropdown>
+        );
+      },
     },
-  ].filter((column) => column.key !== "actions" || actionItems.length);
+  ].filter((column) => column.key !== "actions" || hasAnyAction);
 
   const onClose = () => {
     setInstanceDetail({ data: {}, state: false });
@@ -214,6 +308,31 @@ function Instances() {
           title={"Instance Detail"}
           open={instanceDetail?.state}
           onClose={onClose}
+        />
+      )}
+      {resizeFor && (
+        <ResizeInstanceModal
+          open={!!resizeFor}
+          instance={resizeFor}
+          onClose={() => setResizeFor(null)}
+          onSave={saveResize}
+        />
+      )}
+      {securityGroupsFor && (
+        <SecurityGroupsModal
+          open={!!securityGroupsFor}
+          instance={securityGroupsFor}
+          projectId={projectId}
+          onClose={() => setSecurityGroupsFor(null)}
+          onSave={saveSecurityGroups}
+        />
+      )}
+      {consoleFor && (
+        <InstanceConsole
+          open={!!consoleFor}
+          instance={consoleFor}
+          projectId={projectId}
+          onClose={() => setConsoleFor(null)}
         />
       )}
     </>

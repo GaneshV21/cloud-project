@@ -63,6 +63,10 @@ const addBillingLine = async (account_id, kind, entry) => {
   );
 };
 
+// A shut-off instance isn't charged: its billing is paused until it's started again
+const PAUSED_STATUS = "Shutoff";
+const isBillingPaused = (line) => line?.status === PAUSED_STATUS;
+
 const settleBillingLine = async (account_id, kind, id, { deleted = false, set = {} } = {}) => {
   const { idField, amountField } = RESOURCES[kind];
   const active = { [idField]: id, deleted: false };
@@ -77,7 +81,9 @@ const settleBillingLine = async (account_id, kind, id, { deleted = false, set = 
     if (!line) return null;
 
     const now = new Date();
-    const minutes = Math.max(0, Math.floor((now - new Date(line.change_time)) / MINUTE_MS));
+    const minutes = isBillingPaused(line)
+      ? 0
+      : Math.max(0, Math.floor((now - new Date(line.change_time)) / MINUTE_MS));
     const charge = round2((minutes / 60) * (line[amountField] || 0));
 
     const $set = { [`${kind}.$.change_time`]: now };
@@ -104,6 +110,8 @@ const settleBillingLine = async (account_id, kind, id, { deleted = false, set = 
 
 module.exports = {
   RESOURCES,
+  PAUSED_STATUS,
+  isBillingPaused,
   getOrCreateBilling,
   monthKey,
   chargeInc,

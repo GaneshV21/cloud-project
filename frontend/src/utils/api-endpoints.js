@@ -27,6 +27,11 @@ export const INSTANCE_DELETE = (accountId, projectId, instanceId) =>
 // Options for the create instance form
 export const INSTANCE_FLAVORS = (accountId) => `${URL}/instance/flavors/${accountId}`;
 export const INSTANCE_IMAGES = (accountId) => `${URL}/instance/images/${accountId}`;
+// Instance actions (PUT): action is resize | reboot | shutoff | start | security-groups
+export const INSTANCE_ACTION = (action, accountId, projectId, instanceId) =>
+  `${URL}/instance/${action}/${accountId}/${projectId}/${instanceId}`;
+export const INSTANCE_CONSOLE = (accountId, projectId, instanceId) =>
+  `${URL}/instance/console/${accountId}/${projectId}/${instanceId}`;
 
 // Networks
 export const NETWORK_LIST = (accountId, projectId) =>

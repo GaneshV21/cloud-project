@@ -19,6 +19,7 @@ export function getStatus(item) {
     active: "bg-green-200 text-green-700",
     available: "bg-green-200 text-green-700",
     stopped: "bg-red-200 text-red-700",
+    shutoff: "bg-red-200 text-red-700",
     inactive: "bg-red-200 text-red-700",
     "in-use": "bg-blue-200 text-blue-700",
   };
