@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ConfigProvider, Modal } from "antd";
+import FormModal from "../../../utils/form-modal";
+import { UserOutlined } from "@ant-design/icons";
 import { CustomButton, CustomInput, CustomSecondaryButton } from "../../../utils/custom-input";
 
 // Same rule as the backend
@@ -60,62 +61,53 @@ function EditProfileModal({ open, profile, onClose, onSave }) {
   );
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: "#5142D4", borderRadius: 8 } }}>
-      <Modal
-        open={open}
-        onCancel={onClose}
-        width={560}
-        centered
-        destroyOnHidden
-        title={
-          <div className="flex flex-col">
-            <span className="text-[17px] leading-6 font-semibold text-[#181D27]">Edit Profile</span>
-            <span className="text-[13px] font-normal text-[#535862]">
-              Update your personal details. Your email is your login and can't be changed here.
-            </span>
-          </div>
-        }
-        footer={
-          <div className="flex justify-end gap-2">
-            <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
-            <CustomButton label="Save Changes" onClick={handleSave} loading={saving} />
-          </div>
-        }
-      >
-        <div className="grid grid-cols-2 gap-4 mt-3">
-          <div>
-            <Label required>Full name</Label>
-            {input("name", "e.g. Ganesh V", { autoFocus: true, maxLength: 50 })}
-            <FieldError message={errors.name} />
-          </div>
-          <div>
-            <Label>Email</Label>
-            <CustomInput value={profile?.email} disabled />
-          </div>
-          <div>
-            <Label>Phone number</Label>
-            {input("phone", "+91 98765 43210", { maxLength: 20 })}
-            <FieldError message={errors.phone} />
-          </div>
-          <div>
-            <Label>Organization</Label>
-            {input("organization", "e.g. Zybisys Consulting Services")}
-          </div>
-          <div className="col-span-2">
-            <Label>Address</Label>
-            {input("address", "Street, area")}
-          </div>
-          <div>
-            <Label>City / State</Label>
-            {input("state", "e.g. Trichy")}
-          </div>
-          <div>
-            <Label>Country</Label>
-            {input("country", "e.g. India")}
-          </div>
+    <FormModal
+      icon={UserOutlined}
+      open={open}
+      onCancel={onClose}
+      width={560}
+      title={<>Edit Profile</>}
+      description={<>Update your personal details. Your email is your login and can't be changed here.</>}
+      footer={
+        <div className="flex justify-end gap-2">
+          <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
+          <CustomButton label="Save Changes" onClick={handleSave} loading={saving} />
         </div>
-      </Modal>
-    </ConfigProvider>
+      }
+    >
+      <div className="grid grid-cols-2 gap-4 mt-3">
+        <div>
+          <Label required>Full name</Label>
+          {input("name", "e.g. Ganesh V", { autoFocus: true, maxLength: 50 })}
+          <FieldError message={errors.name} />
+        </div>
+        <div>
+          <Label>Email</Label>
+          <CustomInput value={profile?.email} disabled />
+        </div>
+        <div>
+          <Label>Phone number</Label>
+          {input("phone", "+91 98765 43210", { maxLength: 20 })}
+          <FieldError message={errors.phone} />
+        </div>
+        <div>
+          <Label>Organization</Label>
+          {input("organization", "e.g. Zybisys Consulting Services")}
+        </div>
+        <div className="col-span-2">
+          <Label>Address</Label>
+          {input("address", "Street, area")}
+        </div>
+        <div>
+          <Label>City / State</Label>
+          {input("state", "e.g. Trichy")}
+        </div>
+        <div>
+          <Label>Country</Label>
+          {input("country", "e.g. India")}
+        </div>
+      </div>
+    </FormModal>
   );
 }
 

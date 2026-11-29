@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { ConfigProvider, Modal } from "antd";
-import { CheckCircleFilled, CloseCircleOutlined } from "@ant-design/icons";
+import FormModal from "../../../utils/form-modal";
+import { CheckCircleFilled, CloseCircleOutlined, LockOutlined } from "@ant-design/icons";
 import {
   CustomButton,
   CustomInputPassword,
@@ -55,85 +55,74 @@ function ChangePasswordModal({ open, onClose, onSave }) {
   };
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: "#5142D4", borderRadius: 8 } }}>
-      <Modal
-        open={open}
-        onCancel={onClose}
-        width={460}
-        centered
-        destroyOnHidden
-        title={
-          <div className="flex flex-col">
-            <span className="text-[17px] leading-6 font-semibold text-[#181D27]">
-              Change Password
-            </span>
-            <span className="text-[13px] font-normal text-[#535862]">
-              Enter your current password, then choose a new one.
-            </span>
-          </div>
-        }
-        footer={
-          <div className="flex justify-end gap-2">
-            <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
-            <CustomButton label="Change Password" onClick={handleSave} loading={saving} />
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-4 mt-3">
-          <div>
-            <Label>Current password</Label>
-            <CustomInputPassword
-              autoFocus
-              autoComplete="current-password"
-              placeholder="Enter current password"
-              value={form.current}
-              status={errors.current ? "error" : undefined}
-              onChange={(e) => setField("current", e.target.value)}
-            />
-            <FieldError message={errors.current} />
-          </div>
-          <div>
-            <Label>New password</Label>
-            <CustomInputPassword
-              autoComplete="new-password"
-              placeholder="Enter a strong password"
-              value={form.next}
-              status={errors.next ? "error" : undefined}
-              onChange={(e) => setField("next", e.target.value)}
-            />
-            <FieldError message={errors.next} />
-            <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">
-              {PASSWORD_RULES.map((rule) => {
-                const met = rule.test(form.next);
-                return (
-                  <p
-                    key={rule.label}
-                    className={`flex items-center gap-1 text-[12px] ${
-                      met ? "text-[#079455]" : "text-[#667085]"
-                    }`}
-                  >
-                    {met ? <CheckCircleFilled /> : <CloseCircleOutlined />}
-                    {rule.label}
-                  </p>
-                );
-              })}
-            </div>
-          </div>
-          <div>
-            <Label>Confirm new password</Label>
-            <CustomInputPassword
-              autoComplete="new-password"
-              placeholder="Re-enter new password"
-              value={form.confirm}
-              status={errors.confirm ? "error" : undefined}
-              onChange={(e) => setField("confirm", e.target.value)}
-              onPressEnter={handleSave}
-            />
-            <FieldError message={errors.confirm} />
+    <FormModal
+      icon={LockOutlined}
+      open={open}
+      onCancel={onClose}
+      width={460}
+      title={<>Change Password</>}
+      description={<>Enter your current password, then choose a new one.</>}
+      footer={
+        <div className="flex justify-end gap-2">
+          <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
+          <CustomButton label="Change Password" onClick={handleSave} loading={saving} />
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4 mt-3">
+        <div>
+          <Label>Current password</Label>
+          <CustomInputPassword
+            autoFocus
+            autoComplete="current-password"
+            placeholder="Enter current password"
+            value={form.current}
+            status={errors.current ? "error" : undefined}
+            onChange={(e) => setField("current", e.target.value)}
+          />
+          <FieldError message={errors.current} />
+        </div>
+        <div>
+          <Label>New password</Label>
+          <CustomInputPassword
+            autoComplete="new-password"
+            placeholder="Enter a strong password"
+            value={form.next}
+            status={errors.next ? "error" : undefined}
+            onChange={(e) => setField("next", e.target.value)}
+          />
+          <FieldError message={errors.next} />
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">
+            {PASSWORD_RULES.map((rule) => {
+              const met = rule.test(form.next);
+              return (
+                <p
+                  key={rule.label}
+                  className={`flex items-center gap-1 text-[12px] ${
+                    met ? "text-[#079455]" : "text-[#667085]"
+                  }`}
+                >
+                  {met ? <CheckCircleFilled /> : <CloseCircleOutlined />}
+                  {rule.label}
+                </p>
+              );
+            })}
           </div>
         </div>
-      </Modal>
-    </ConfigProvider>
+        <div>
+          <Label>Confirm new password</Label>
+          <CustomInputPassword
+            autoComplete="new-password"
+            placeholder="Re-enter new password"
+            value={form.confirm}
+            status={errors.confirm ? "error" : undefined}
+            onChange={(e) => setField("confirm", e.target.value)}
+            onPressEnter={handleSave}
+          />
+          <FieldError message={errors.confirm} />
+        </div>
+      </div>
+    </FormModal>
   );
 }
 

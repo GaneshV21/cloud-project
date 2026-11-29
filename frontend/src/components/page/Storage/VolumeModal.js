@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { ConfigProvider, Modal } from "antd";
-import { CheckCircleFilled } from "@ant-design/icons";
+import FormModal from "../../../utils/form-modal";
+import { CheckCircleFilled, DatabaseOutlined } from "@ant-design/icons";
 import {
   CustomButton,
   CustomInput,
@@ -123,186 +123,175 @@ function VolumeModal({
   };
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: "#5142D4", borderRadius: 8 } }}>
-      <Modal
-        open={open}
-        onCancel={onClose}
-        width={isEdit ? 480 : 620}
-        centered
-        destroyOnHidden
-        title={
-          <div className="flex flex-col">
-            <span className="text-[17px] leading-6 font-semibold text-[#181D27]">
-              {isEdit ? "Edit Volume" : "Create Volume"}
-            </span>
-            <span className="text-[13px] font-normal text-[#535862]">
-              {isEdit
-                ? "Update the volume's name and description."
-                : "Block storage you can attach to an instance in the same zone."}
-            </span>
-          </div>
-        }
-        footer={
-          <div className="flex justify-end gap-2">
-            <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
-            <CustomButton
-              label={isEdit ? "Save Changes" : "Create Volume"}
-              onClick={handleSave}
-              loading={saving}
-            />
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-4 mt-3 max-h-[70vh] overflow-y-auto pr-1">
-          <div>
-            <Label required>Name</Label>
-            <CustomInput
-              autoFocus
-              placeholder="e.g. db-data"
-              maxLength={63}
-              value={form.name}
-              status={errors.name ? "error" : undefined}
-              onChange={(e) => setField("name", e.target.value)}
-            />
-            <FieldError message={errors.name} />
-          </div>
+    <FormModal
+      icon={DatabaseOutlined}
+      open={open}
+      onCancel={onClose}
+      width={isEdit ? 480 : 620}
+      title={<>{isEdit ? "Edit Volume" : "Create Volume"}</>}
+      description={<>{isEdit
+              ? "Update the volume's name and description."
+              : "Block storage you can attach to an instance in the same zone."}</>}
+      footer={
+        <div className="flex justify-end gap-2">
+          <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
+          <CustomButton
+            label={isEdit ? "Save Changes" : "Create Volume"}
+            onClick={handleSave}
+            loading={saving}
+          />
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4 mt-3 max-h-[70vh] overflow-y-auto pr-1">
+        <div>
+          <Label required>Name</Label>
+          <CustomInput
+            autoFocus
+            placeholder="e.g. db-data"
+            maxLength={63}
+            value={form.name}
+            status={errors.name ? "error" : undefined}
+            onChange={(e) => setField("name", e.target.value)}
+          />
+          <FieldError message={errors.name} />
+        </div>
 
-          <div>
-            <Label>Description</Label>
-            <CustomTextArea
-              rows={2}
-              placeholder="What is this volume for?"
-              maxLength={MAX_DESCRIPTION}
-              showCount
-              value={form.description}
-              onChange={(e) => setField("description", e.target.value)}
-            />
-          </div>
+        <div>
+          <Label>Description</Label>
+          <CustomTextArea
+            rows={2}
+            placeholder="What is this volume for?"
+            maxLength={MAX_DESCRIPTION}
+            showCount
+            value={form.description}
+            onChange={(e) => setField("description", e.target.value)}
+          />
+        </div>
 
-          {!isEdit && (
-            <>
-              <div>
-                <Label required>Volume type</Label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {volumeTypes.map((t) => {
-                    const selected = t.type_id === form.volumeType;
-                    return (
-                      <button
-                        type="button"
-                        key={t.type_id}
-                        onClick={() => setField("volumeType", t.type_id)}
-                        className={`relative flex flex-col gap-1 p-3 rounded-xl text-left cursor-pointer border-solid border-[1px] transition-colors ${
-                          selected
-                            ? "border-[#5142D4] bg-[#F8F7FF] shadow-[0_0_0_3px_#5142D41A]"
-                            : "border-[#EAECF0] bg-white hover:border-[#C7C2F3]"
-                        }`}
-                      >
-                        {selected && (
-                          <CheckCircleFilled className="absolute top-3 right-3 text-[#5142D4]" />
-                        )}
-                        <span className="text-sm font-semibold text-[#101828] pr-5">{t.name}</span>
-                        <span className="text-[12px] font-medium text-[#5142D4]">{t.iops}</span>
-                        <span className="text-[12px] text-[#667085]">{t.description}</span>
-                        <span className="text-[13px] font-semibold text-[#101828] mt-1">
-                          {formatAmount(t.amount)}
-                          <span className="text-[12px] font-normal text-[#667085]"> / GB / hr</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <FieldError message={errors.volumeType} />
-              </div>
-
-              <div>
-                <Label required>Size (GB)</Label>
-                <CustomInput
-                  type="number"
-                  min={1}
-                  max={type?.max_size_gb}
-                  placeholder={type ? `1 - ${type.max_size_gb}` : "e.g. 50"}
-                  value={form.size}
-                  status={errors.size ? "error" : undefined}
-                  onChange={(e) => setField("size", e.target.value)}
-                  suffix={<span className="text-[13px] text-[#98A2B3]">GB</span>}
-                />
-                <FieldError message={errors.size} />
-                <div className="flex flex-wrap items-center gap-1 mt-2">
-                  {QUICK_SIZES.filter((s) => !type || s <= type.max_size_gb).map((s) => (
+        {!isEdit && (
+          <>
+            <div>
+              <Label required>Volume type</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {volumeTypes.map((t) => {
+                  const selected = t.type_id === form.volumeType;
+                  return (
                     <button
                       type="button"
-                      key={s}
-                      onClick={() => setField("size", String(s))}
-                      className={`px-2 py-[1px] rounded-md text-[12px] cursor-pointer border-solid border-[1px] ${
-                        Number(form.size) === s
-                          ? "border-[#5142D4] text-[#5142D4] bg-[#F8F7FF]"
-                          : "border-[#EAECF0] bg-[#F9FAFB] text-[#344054] hover:border-[#5142D4] hover:text-[#5142D4]"
+                      key={t.type_id}
+                      onClick={() => setField("volumeType", t.type_id)}
+                      className={`relative flex flex-col gap-1 p-3 rounded-xl text-left cursor-pointer border-solid border-[1px] transition-colors ${
+                        selected
+                          ? "border-[#5142D4] bg-[#F8F7FF] shadow-[0_0_0_3px_#5142D41A]"
+                          : "border-[#EAECF0] bg-white hover:border-[#C7C2F3]"
                       }`}
                     >
-                      {s} GB
+                      {selected && (
+                        <CheckCircleFilled className="absolute top-3 right-3 text-[#5142D4]" />
+                      )}
+                      <span className="text-sm font-semibold text-[#101828] pr-5">{t.name}</span>
+                      <span className="text-[12px] font-medium text-[#5142D4]">{t.iops}</span>
+                      <span className="text-[12px] text-[#667085]">{t.description}</span>
+                      <span className="text-[13px] font-semibold text-[#101828] mt-1">
+                        {formatAmount(t.amount)}
+                        <span className="text-[12px] font-normal text-[#667085]"> / GB / hr</span>
+                      </span>
                     </button>
-                  ))}
-                  <span className="text-[12px] text-[#98A2B3] ml-1">
-                    Can be extended later, not reduced.
-                  </span>
-                </div>
+                  );
+                })}
               </div>
+              <FieldError message={errors.volumeType} />
+            </div>
 
-              <div>
-                <Label required>Availability zone</Label>
-                <ZonePicker
-                  zones={zones}
-                  value={form.zone}
-                  counts={instancesPerZone}
-                  countLabel="instance"
-                  onChange={chooseZone}
-                />
-                <FieldError message={errors.zone} />
-              </div>
-
-              <div>
-                <Label>Attach to</Label>
-                <CustomSelect
-                  allowClear
-                  showSearch
-                  className="w-full"
-                  optionFilterProp="label"
-                  placeholder={
-                    zoneInstances.length
-                      ? "Optional: attach to an instance"
-                      : "No instances in this zone"
-                  }
-                  disabled={!zoneInstances.length}
-                  value={form.attachTo}
-                  onChange={(value) => setField("attachTo", value)}
-                  options={zoneInstances.map((i) => ({ value: i.instance_id, label: i.name }))}
-                />
-                <p className="text-[12px] text-[#667085] mt-1">
-                  Leave empty to keep the volume available. You can attach it later.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F8F7FF] border-solid border-[1px] border-[#E4E1FB]">
-                <div className="flex flex-col">
-                  <span className="text-[13px] text-[#667085]">Estimated cost</span>
-                  <span className="text-[12px] text-[#98A2B3]">
-                    {estimate !== null
-                      ? `${sizeGb} GB × ${formatAmount(type.amount)} per GB`
-                      : "Enter a size to see the price"}
-                  </span>
-                </div>
-                <span className="text-[20px] font-semibold text-[#5142D4]">
-                  {estimate !== null ? formatAmount(estimate) : "—"}
-                  {estimate !== null && (
-                    <span className="text-[13px] font-normal text-[#667085]"> / hour</span>
-                  )}
+            <div>
+              <Label required>Size (GB)</Label>
+              <CustomInput
+                type="number"
+                min={1}
+                max={type?.max_size_gb}
+                placeholder={type ? `1 - ${type.max_size_gb}` : "e.g. 50"}
+                value={form.size}
+                status={errors.size ? "error" : undefined}
+                onChange={(e) => setField("size", e.target.value)}
+                suffix={<span className="text-[13px] text-[#98A2B3]">GB</span>}
+              />
+              <FieldError message={errors.size} />
+              <div className="flex flex-wrap items-center gap-1 mt-2">
+                {QUICK_SIZES.filter((s) => !type || s <= type.max_size_gb).map((s) => (
+                  <button
+                    type="button"
+                    key={s}
+                    onClick={() => setField("size", String(s))}
+                    className={`px-2 py-[1px] rounded-md text-[12px] cursor-pointer border-solid border-[1px] ${
+                      Number(form.size) === s
+                        ? "border-[#5142D4] text-[#5142D4] bg-[#F8F7FF]"
+                        : "border-[#EAECF0] bg-[#F9FAFB] text-[#344054] hover:border-[#5142D4] hover:text-[#5142D4]"
+                    }`}
+                  >
+                    {s} GB
+                  </button>
+                ))}
+                <span className="text-[12px] text-[#98A2B3] ml-1">
+                  Can be extended later, not reduced.
                 </span>
               </div>
-            </>
-          )}
-        </div>
-      </Modal>
-    </ConfigProvider>
+            </div>
+
+            <div>
+              <Label required>Availability zone</Label>
+              <ZonePicker
+                zones={zones}
+                value={form.zone}
+                counts={instancesPerZone}
+                countLabel="instance"
+                onChange={chooseZone}
+              />
+              <FieldError message={errors.zone} />
+            </div>
+
+            <div>
+              <Label>Attach to</Label>
+              <CustomSelect
+                allowClear
+                showSearch
+                className="w-full"
+                optionFilterProp="label"
+                placeholder={
+                  zoneInstances.length
+                    ? "Optional: attach to an instance"
+                    : "No instances in this zone"
+                }
+                disabled={!zoneInstances.length}
+                value={form.attachTo}
+                onChange={(value) => setField("attachTo", value)}
+                options={zoneInstances.map((i) => ({ value: i.instance_id, label: i.name }))}
+              />
+              <p className="text-[12px] text-[#667085] mt-1">
+                Leave empty to keep the volume available. You can attach it later.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F8F7FF] border-solid border-[1px] border-[#E4E1FB]">
+              <div className="flex flex-col">
+                <span className="text-[13px] text-[#667085]">Estimated cost</span>
+                <span className="text-[12px] text-[#98A2B3]">
+                  {estimate !== null
+                    ? `${sizeGb} GB × ${formatAmount(type.amount)} per GB`
+                    : "Enter a size to see the price"}
+                </span>
+              </div>
+              <span className="text-[20px] font-semibold text-[#5142D4]">
+                {estimate !== null ? formatAmount(estimate) : "—"}
+                {estimate !== null && (
+                  <span className="text-[13px] font-normal text-[#667085]"> / hour</span>
+                )}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+    </FormModal>
   );
 }
 

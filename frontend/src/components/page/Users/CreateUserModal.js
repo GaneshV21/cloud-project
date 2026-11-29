@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { ConfigProvider, Modal } from "antd";
-import { CheckCircleFilled, CloseCircleOutlined } from "@ant-design/icons";
+import FormModal from "../../../utils/form-modal";
+import { CheckCircleFilled, CloseCircleOutlined, UserAddOutlined } from "@ant-design/icons";
 import { useSelector } from "react-redux";
 import {
   CustomButton,
@@ -85,135 +85,126 @@ function CreateUserModal({ open, allProjects = [], existingEmails = [], onClose,
   };
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: "#5142D4", borderRadius: 8 } }}>
-      <Modal
-        open={open}
-        onCancel={onClose}
-        width={520}
-        centered
-        destroyOnHidden
-        title={
-          <div className="flex flex-col">
-            <span className="text-[17px] leading-6 font-semibold text-[#181D27]">Add User</span>
-            <span className="text-[13px] font-normal text-[#535862]">
-              Create a sub-user with access to one project.
-            </span>
-          </div>
-        }
-        footer={
-          <div className="flex justify-end gap-2">
-            <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
-            <CustomButton label="Add User" onClick={handleSave} loading={saving} />
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-4 mt-3">
-          {/* Name & email */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label required>Name</Label>
-              <CustomInput
-                autoFocus
-                placeholder="e.g. Arun Kumar"
-                maxLength={50}
-                value={form.name}
-                status={errors.name ? "error" : undefined}
-                onChange={(e) => setField("name", e.target.value)}
-              />
-              <FieldError message={errors.name} />
-            </div>
-            <div>
-              <Label required>Email</Label>
-              <CustomInput
-                type="email"
-                placeholder="name@company.com"
-                value={form.email}
-                status={errors.email ? "error" : undefined}
-                onChange={(e) => setField("email", e.target.value)}
-              />
-              <FieldError message={errors.email} />
-            </div>
-          </div>
-
-          {/* Project */}
+    <FormModal
+      icon={UserAddOutlined}
+      open={open}
+      onCancel={onClose}
+      width={520}
+      title={<>Add User</>}
+      description={<>Create a sub-user with access to one project.</>}
+      footer={
+        <div className="flex justify-end gap-2">
+          <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
+          <CustomButton label="Add User" onClick={handleSave} loading={saving} />
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4 mt-3">
+        {/* Name & email */}
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label required>Project</Label>
-            <CustomSelect
-              showSearch
-              className="w-full"
-              placeholder={allProjects.length ? "Select project" : "No projects yet"}
-              disabled={!allProjects.length}
-              value={form.projectId}
-              status={errors.projectId ? "error" : undefined}
-              onChange={(value) => setField("projectId", value)}
-              optionFilterProp="searchText"
-              options={allProjects.map(({ project_id, name }) => ({
-                value: project_id,
-                searchText: name,
-                label: (
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="h-5 w-5 shrink-0 rounded-md flex items-center justify-center text-white text-[10px] font-medium"
-                      style={{ backgroundColor: getAvatarColor(name) }}
-                    >
-                      {name?.[0]?.toUpperCase()}
-                    </div>
-                    {name}
-                  </div>
-                ),
-              }))}
+            <Label required>Name</Label>
+            <CustomInput
+              autoFocus
+              placeholder="e.g. Arun Kumar"
+              maxLength={50}
+              value={form.name}
+              status={errors.name ? "error" : undefined}
+              onChange={(e) => setField("name", e.target.value)}
             />
-            <FieldError message={errors.projectId} />
+            <FieldError message={errors.name} />
           </div>
-
-          {/* Role */}
           <div>
-            <Label required>Role</Label>
-            <RoleSelect
-              roles={roles}
-              className="w-full"
-              value={form.roleId}
-              status={errors.roleId ? "error" : undefined}
-              onChange={(value) => setField("roleId", value)}
+            <Label required>Email</Label>
+            <CustomInput
+              type="email"
+              placeholder="name@company.com"
+              value={form.email}
+              status={errors.email ? "error" : undefined}
+              onChange={(e) => setField("email", e.target.value)}
             />
-            <p className="text-[12px] text-[#667085] mt-1">
-              More projects can be given later from Project Access.
-            </p>
-            <FieldError message={errors.roleId} />
-          </div>
-
-          {/* Password */}
-          <div>
-            <Label required>Password</Label>
-            <CustomInputPassword
-              placeholder="Enter a strong password"
-              autoComplete="new-password"
-              value={form.password}
-              status={errors.password ? "error" : undefined}
-              onChange={(e) => setField("password", e.target.value)}
-            />
-            <FieldError message={errors.password} />
-            {/* Live checklist: turns green as each rule is met */}
-            <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">
-              {PASSWORD_RULES.map((rule) => {
-                const met = rule.test(form.password);
-                return (
-                  <p
-                    key={rule.label}
-                    className={`flex items-center gap-1 text-[12px] ${
-                      met ? "text-[#079455]" : errors.password ? "text-[#F04438]" : "text-[#667085]"
-                    }`}
-                  >
-                    {met ? <CheckCircleFilled /> : <CloseCircleOutlined />}
-                    {rule.label}
-                  </p>
-                );
-              })}
-            </div>
+            <FieldError message={errors.email} />
           </div>
         </div>
-      </Modal>
-    </ConfigProvider>
+
+        {/* Project */}
+        <div>
+          <Label required>Project</Label>
+          <CustomSelect
+            showSearch
+            className="w-full"
+            placeholder={allProjects.length ? "Select project" : "No projects yet"}
+            disabled={!allProjects.length}
+            value={form.projectId}
+            status={errors.projectId ? "error" : undefined}
+            onChange={(value) => setField("projectId", value)}
+            optionFilterProp="searchText"
+            options={allProjects.map(({ project_id, name }) => ({
+              value: project_id,
+              searchText: name,
+              label: (
+                <div className="flex items-center gap-2">
+                  <div
+                    className="h-5 w-5 shrink-0 rounded-md flex items-center justify-center text-white text-[10px] font-medium"
+                    style={{ backgroundColor: getAvatarColor(name) }}
+                  >
+                    {name?.[0]?.toUpperCase()}
+                  </div>
+                  {name}
+                </div>
+              ),
+            }))}
+          />
+          <FieldError message={errors.projectId} />
+        </div>
+
+        {/* Role */}
+        <div>
+          <Label required>Role</Label>
+          <RoleSelect
+            roles={roles}
+            className="w-full"
+            value={form.roleId}
+            status={errors.roleId ? "error" : undefined}
+            onChange={(value) => setField("roleId", value)}
+          />
+          <p className="text-[12px] text-[#667085] mt-1">
+            More projects can be given later from Project Access.
+          </p>
+          <FieldError message={errors.roleId} />
+        </div>
+
+        {/* Password */}
+        <div>
+          <Label required>Password</Label>
+          <CustomInputPassword
+            placeholder="Enter a strong password"
+            autoComplete="new-password"
+            value={form.password}
+            status={errors.password ? "error" : undefined}
+            onChange={(e) => setField("password", e.target.value)}
+          />
+          <FieldError message={errors.password} />
+          {/* Live checklist: turns green as each rule is met */}
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">
+            {PASSWORD_RULES.map((rule) => {
+              const met = rule.test(form.password);
+              return (
+                <p
+                  key={rule.label}
+                  className={`flex items-center gap-1 text-[12px] ${
+                    met ? "text-[#079455]" : errors.password ? "text-[#F04438]" : "text-[#667085]"
+                  }`}
+                >
+                  {met ? <CheckCircleFilled /> : <CloseCircleOutlined />}
+                  {rule.label}
+                </p>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </FormModal>
   );
 }
 

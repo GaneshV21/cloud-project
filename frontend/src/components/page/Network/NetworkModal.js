@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ConfigProvider, Modal } from "antd";
+import FormModal from "../../../utils/form-modal";
+import { ClusterOutlined } from "@ant-design/icons";
 import { CustomButton, CustomInput, CustomSecondaryButton } from "../../../utils/custom-input";
 import ZonePicker from "./ZonePicker";
 import { formatAmount } from "../../../utils/common";
@@ -81,101 +82,90 @@ function NetworkModal({ open, zones, networks = [], amount, onClose, onSave }) {
   };
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: "#5142D4", borderRadius: 8 } }}>
-      <Modal
-        open={open}
-        onCancel={onClose}
-        width={560}
-        centered
-        destroyOnHidden
-        title={
-          <div className="flex flex-col">
-            <span className="text-[17px] leading-6 font-semibold text-[#181D27]">
-              Create Network
-            </span>
-            <span className="text-[13px] font-normal text-[#535862]">
-              A private network in one availability zone. Instances in that zone can join it.
-            </span>
-          </div>
-        }
-        footer={
-          <div className="flex justify-end gap-2">
-            <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
-            <CustomButton label="Create Network" onClick={handleSave} loading={saving} />
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-4 mt-3">
-          <div>
-            <Label>Name</Label>
-            <CustomInput
-              autoFocus
-              placeholder="e.g. app-network"
-              maxLength={63}
-              value={form.name}
-              status={errors.name ? "error" : undefined}
-              onChange={(e) => setField("name", e.target.value)}
-            />
-            <FieldError message={errors.name} />
-          </div>
-
-          <div>
-            <Label>CIDR range</Label>
-            <CustomInput
-              placeholder="e.g. 10.0.0.0/24"
-              value={form.cidr}
-              status={errors.cidr ? "error" : undefined}
-              onChange={(e) => setField("cidr", e.target.value)}
-            />
-            <FieldError message={errors.cidr} />
-            <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="text-[12px] text-[#667085] mr-1">Suggestions:</span>
-                {SUGGESTED_CIDRS.map((cidr) => (
-                  <button
-                    type="button"
-                    key={cidr}
-                    onClick={() => setField("cidr", cidr)}
-                    className="px-2 py-[1px] rounded-md text-[12px] cursor-pointer border-solid border-[1px] border-[#EAECF0] bg-[#F9FAFB] text-[#344054] hover:border-[#5142D4] hover:text-[#5142D4]"
-                  >
-                    {cidr}
-                  </button>
-                ))}
-              </div>
-              {usable !== null && (
-                <span className="text-[12px] text-[#079455]">
-                  {usable.toLocaleString()} usable addresses
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <Label>Availability zone</Label>
-            <ZonePicker
-              zones={zones}
-              value={form.zone}
-              counts={zoneCounts}
-              onChange={(zone) => setField("zone", zone)}
-            />
-            <FieldError message={errors.zone} />
-          </div>
-
-          {amount !== null && amount !== undefined && (
-            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F8F7FF] border-solid border-[1px] border-[#E4E1FB]">
-              <div className="flex flex-col">
-                <span className="text-[13px] text-[#667085]">Estimated cost</span>
-                <span className="text-[12px] text-[#98A2B3]">Flat price per network</span>
-              </div>
-              <span className="text-[20px] font-semibold text-[#5142D4]">
-                {formatAmount(amount)}
-                <span className="text-[13px] font-normal text-[#667085]"> / hour</span>
-              </span>
-            </div>
-          )}
+    <FormModal
+      icon={ClusterOutlined}
+      open={open}
+      onCancel={onClose}
+      width={560}
+      title={<>Create Network</>}
+      description={<>A private network in one availability zone. Instances in that zone can join it.</>}
+      footer={
+        <div className="flex justify-end gap-2">
+          <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
+          <CustomButton label="Create Network" onClick={handleSave} loading={saving} />
         </div>
-      </Modal>
-    </ConfigProvider>
+      }
+    >
+      <div className="flex flex-col gap-4 mt-3">
+        <div>
+          <Label>Name</Label>
+          <CustomInput
+            autoFocus
+            placeholder="e.g. app-network"
+            maxLength={63}
+            value={form.name}
+            status={errors.name ? "error" : undefined}
+            onChange={(e) => setField("name", e.target.value)}
+          />
+          <FieldError message={errors.name} />
+        </div>
+
+        <div>
+          <Label>CIDR range</Label>
+          <CustomInput
+            placeholder="e.g. 10.0.0.0/24"
+            value={form.cidr}
+            status={errors.cidr ? "error" : undefined}
+            onChange={(e) => setField("cidr", e.target.value)}
+          />
+          <FieldError message={errors.cidr} />
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-[12px] text-[#667085] mr-1">Suggestions:</span>
+              {SUGGESTED_CIDRS.map((cidr) => (
+                <button
+                  type="button"
+                  key={cidr}
+                  onClick={() => setField("cidr", cidr)}
+                  className="px-2 py-[1px] rounded-md text-[12px] cursor-pointer border-solid border-[1px] border-[#EAECF0] bg-[#F9FAFB] text-[#344054] hover:border-[#5142D4] hover:text-[#5142D4]"
+                >
+                  {cidr}
+                </button>
+              ))}
+            </div>
+            {usable !== null && (
+              <span className="text-[12px] text-[#079455]">
+                {usable.toLocaleString()} usable addresses
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <Label>Availability zone</Label>
+          <ZonePicker
+            zones={zones}
+            value={form.zone}
+            counts={zoneCounts}
+            onChange={(zone) => setField("zone", zone)}
+          />
+          <FieldError message={errors.zone} />
+        </div>
+
+        {amount !== null && amount !== undefined && (
+          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F8F7FF] border-solid border-[1px] border-[#E4E1FB]">
+            <div className="flex flex-col">
+              <span className="text-[13px] text-[#667085]">Estimated cost</span>
+              <span className="text-[12px] text-[#98A2B3]">Flat price per network</span>
+            </div>
+            <span className="text-[20px] font-semibold text-[#5142D4]">
+              {formatAmount(amount)}
+              <span className="text-[13px] font-normal text-[#667085]"> / hour</span>
+            </span>
+          </div>
+        )}
+      </div>
+    </FormModal>
   );
 }
 

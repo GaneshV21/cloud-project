@@ -30,3 +30,13 @@ body {
 .custom-table .ant-table-thead > tr > th {
   @apply text-sm text-gray-500 whitespace-nowrap;
 }
+
+/* FormModal footer: buttons share the full width equally (one button = full width) */
+.form-modal-footer > div {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+.form-modal-footer > div > .ant-btn {
+  flex: 1 1 0;
+}

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ConfigProvider, Modal } from "antd";
+import FormModal from "../../../utils/form-modal";
+import { ApartmentOutlined } from "@ant-design/icons";
 import {
   CustomButton,
   CustomInput,
@@ -88,119 +89,108 @@ function RuleModal({ open, mode, rule, securityGroupName, types = [], protocols 
     : null;
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: "#5142D4", borderRadius: 8 } }}>
-      <Modal
-        open={open}
-        onCancel={onClose}
-        width={480}
-        centered
-        destroyOnHidden
-        title={
-          <div className="flex flex-col">
-            <span className="text-[17px] leading-6 font-semibold text-[#181D27]">
-              {isEdit ? "Edit Rule" : "Add Rule"}
-            </span>
-            <span className="text-[13px] font-normal text-[#535862]">
-              {isEdit ? "Update this rule in " : "Allow traffic for "}
-              <span className="font-medium text-[#344054]">{securityGroupName}</span>.
-            </span>
+    <FormModal
+      icon={ApartmentOutlined}
+      open={open}
+      onCancel={onClose}
+      width={480}
+      title={<>{isEdit ? "Edit Rule" : "Add Rule"}</>}
+      description={<>{isEdit ? "Update this rule in " : "Allow traffic for "}
+            <span className="font-medium text-[#344054]">{securityGroupName}</span>.</>}
+      footer={
+        <div className="flex justify-end gap-2">
+          <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
+          <CustomButton
+            label={isEdit ? "Save Changes" : "Add Rule"}
+            onClick={handleSave}
+            loading={saving}
+          />
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4 mt-3">
+        {/* Type: ingress / egress as two clickable options */}
+        <div>
+          <Label>Type</Label>
+          <div className="grid grid-cols-2 gap-2">
+            {types.map((type) => {
+              const active = form.type === type.value;
+              return (
+                <div
+                  key={type.value}
+                  onClick={() => setField("type", type.value)}
+                  className={`px-3 py-2 rounded-lg border-solid border-[1px] cursor-pointer transition-colors ${
+                    active
+                      ? "border-[#5142D4] bg-[#F8F7FF]"
+                      : "border-[#D0D5DD] bg-white hover:border-[#5142D4]"
+                  }`}
+                >
+                  <p className={`text-sm font-medium ${active ? "text-[#5142D4]" : "text-[#344054]"}`}>
+                    {type.label}
+                  </p>
+                  <p className="text-[12px] text-gray-500">{type.description}</p>
+                </div>
+              );
+            })}
           </div>
-        }
-        footer={
-          <div className="flex justify-end gap-2">
-            <CustomSecondaryButton label="Cancel" onClick={onClose} disabled={saving} />
-            <CustomButton
-              label={isEdit ? "Save Changes" : "Add Rule"}
-              onClick={handleSave}
-              loading={saving}
+          <FieldError message={errors.type} />
+        </div>
+
+        {/* Protocol (+ port for custom TCP) */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Protocol</Label>
+            <CustomSelect
+              className="w-full"
+              placeholder="Select protocol"
+              value={form.protocol}
+              status={errors.protocol ? "error" : undefined}
+              onChange={(value) => setField("protocol", value)}
+              options={protocols.map((p) => ({ value: p.value, label: p.label }))}
             />
+            <FieldError message={errors.protocol} />
           </div>
-        }
-      >
-        <div className="flex flex-col gap-4 mt-3">
-          {/* Type: ingress / egress as two clickable options */}
           <div>
-            <Label>Type</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {types.map((type) => {
-                const active = form.type === type.value;
-                return (
-                  <div
-                    key={type.value}
-                    onClick={() => setField("type", type.value)}
-                    className={`px-3 py-2 rounded-lg border-solid border-[1px] cursor-pointer transition-colors ${
-                      active
-                        ? "border-[#5142D4] bg-[#F8F7FF]"
-                        : "border-[#D0D5DD] bg-white hover:border-[#5142D4]"
-                    }`}
-                  >
-                    <p className={`text-sm font-medium ${active ? "text-[#5142D4]" : "text-[#344054]"}`}>
-                      {type.label}
-                    </p>
-                    <p className="text-[12px] text-gray-500">{type.description}</p>
-                  </div>
-                );
-              })}
-            </div>
-            <FieldError message={errors.type} />
-          </div>
-
-          {/* Protocol (+ port for custom TCP) */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label>Protocol</Label>
-              <CustomSelect
-                className="w-full"
-                placeholder="Select protocol"
-                value={form.protocol}
-                status={errors.protocol ? "error" : undefined}
-                onChange={(value) => setField("protocol", value)}
-                options={protocols.map((p) => ({ value: p.value, label: p.label }))}
-              />
-              <FieldError message={errors.protocol} />
-            </div>
-            <div>
-              <p className="text-[13px] font-medium text-[#344054] mb-1">
-                Port {protocolOption?.requires_port && <span className="text-[#F04438]">*</span>}
-              </p>
-              <CustomInput
-                placeholder={protocolOption?.requires_port ? "e.g. 443 or 8000-8080" : "-"}
-                disabled={!protocolOption?.requires_port}
-                value={protocolOption?.requires_port ? form.port : protocolOption?.port ?? ""}
-                status={errors.port ? "error" : undefined}
-                onChange={(e) => setField("port", e.target.value)}
-              />
-              {portHint && <p className="text-[12px] text-gray-500 mt-1">{portHint}</p>}
-              <FieldError message={errors.port} />
-            </div>
-          </div>
-
-          {/* CIDR */}
-          <div>
-            <Label>CIDR</Label>
+            <p className="text-[13px] font-medium text-[#344054] mb-1">
+              Port {protocolOption?.requires_port && <span className="text-[#F04438]">*</span>}
+            </p>
             <CustomInput
-              placeholder="e.g. 10.0.0.0/24"
-              value={form.cidr}
-              status={errors.cidr ? "error" : undefined}
-              onChange={(e) => setField("cidr", e.target.value)}
-              onPressEnter={handleSave}
+              placeholder={protocolOption?.requires_port ? "e.g. 443 or 8000-8080" : "-"}
+              disabled={!protocolOption?.requires_port}
+              value={protocolOption?.requires_port ? form.port : protocolOption?.port ?? ""}
+              status={errors.port ? "error" : undefined}
+              onChange={(e) => setField("port", e.target.value)}
             />
-            <div className="flex items-center gap-2 mt-1">
-              <p className="text-[12px] text-gray-500">
-                {form.type === "egress" ? "Destination" : "Source"} IP range.
-              </p>
-              <span
-                className="text-[12px] text-[#5142D4] font-medium cursor-pointer hover:underline"
-                onClick={() => setField("cidr", "0.0.0.0/0")}
-              >
-                Use anywhere (0.0.0.0/0)
-              </span>
-            </div>
-            <FieldError message={errors.cidr} />
+            {portHint && <p className="text-[12px] text-gray-500 mt-1">{portHint}</p>}
+            <FieldError message={errors.port} />
           </div>
         </div>
-      </Modal>
-    </ConfigProvider>
+
+        {/* CIDR */}
+        <div>
+          <Label>CIDR</Label>
+          <CustomInput
+            placeholder="e.g. 10.0.0.0/24"
+            value={form.cidr}
+            status={errors.cidr ? "error" : undefined}
+            onChange={(e) => setField("cidr", e.target.value)}
+            onPressEnter={handleSave}
+          />
+          <div className="flex items-center gap-2 mt-1">
+            <p className="text-[12px] text-gray-500">
+              {form.type === "egress" ? "Destination" : "Source"} IP range.
+            </p>
+            <span
+              className="text-[12px] text-[#5142D4] font-medium cursor-pointer hover:underline"
+              onClick={() => setField("cidr", "0.0.0.0/0")}
+            >
+              Use anywhere (0.0.0.0/0)
+            </span>
+          </div>
+          <FieldError message={errors.cidr} />
+        </div>
+      </div>
+    </FormModal>
   );
 }
 
