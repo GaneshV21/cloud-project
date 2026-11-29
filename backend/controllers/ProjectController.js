@@ -7,6 +7,9 @@ const Network = require("../models/Network");
 const SecurityGroup = require("../models/SecurityGroup");
 const SecurityGroupRule = require("../models/SecurityGroupRule");
 const Volume = require("../models/Volume");
+const Billing = require("../models/Billing");
+const ActivityLog = require("../models/ActivityLog");
+const { RESOURCES, monthKey, isBillingPaused } = require("../utils/resource-billing");
 const { createWithUniqueId } = require("../utils/generate-id");
 const { QUOTAS } = require("../utils/quotas");
 const { adminProjectRole, buildProjectRoles } = require("../utils/project-roles");
@@ -256,18 +259,64 @@ exports.projectSummary = async function (req, res, next) {
       });
       counts.users = null;
     }
+    const canReadInstances = counts.instances !== null;
+    const [instanceStatus, recentActivity, cost] = await Promise.all([
+      canReadInstances ? countInstancesByStatus(account_id, project_id) : null,
+      // Root user: everyone's actions in the project; sub-user: their own
+      ActivityLog.find(
+        {
+          account_id,
+          project_id,
+          ...(!req.auth.is_superuser && { actor_id: req.auth.user_id }),
+        },
+        { _id: 0, category: 1, module: 1, message: 1, createdAt: 1 },
+      )
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+      req.auth.is_superuser ? projectCostThisMonth(account_id, project_id) : null,
+    ]);
     res.status(200).json({
       data: {
         project,
         counts,
         users,
         quotas: QUOTAS,
+        instance_status: instanceStatus,
+        recent_activity: recentActivity,
+        cost,
       },
       message: "Request Processed Successfully",
     });
   } catch (error) {
     next(error);
   }
+};
+
+// { running, shutoff } instances in the project
+const countInstancesByStatus = async (account_id, project_id) => {
+  const [running, shutoff] = await Promise.all([
+    Instance.countDocuments({ account_id, project_id, status: "Running" }),
+    Instance.countDocuments({ account_id, project_id, status: "Shutoff" }),
+  ]);
+  return { running, shutoff };
+};
+
+// This month's charges and the current hourly rate of the project's resources
+const projectCostThisMonth = async (account_id, project_id) => {
+  const bill = await Billing.findOne({ account_id }).lean();
+  const month = monthKey();
+  let monthUsage = 0;
+  let hourlyRate = 0;
+  for (const [kind, { amountField }] of Object.entries(RESOURCES)) {
+    for (const line of bill?.[kind] ?? []) {
+      if (line.project_id !== project_id) continue;
+      monthUsage += Number(line.monthly_usage?.[month]) || 0;
+      if (!line.deleted && !isBillingPaused(line)) hourlyRate += Number(line[amountField]) || 0;
+    }
+  }
+  const round2 = (n) => Math.round(n * 100) / 100;
+  return { month, month_usage: round2(monthUsage), hourly_rate: round2(hourlyRate) };
 };
 
 // Sets which of this user's projects a sub-user can use, and the role in each.

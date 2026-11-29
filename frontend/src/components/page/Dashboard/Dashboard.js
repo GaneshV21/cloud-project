@@ -11,7 +11,9 @@ import {
   KeyOutlined,
   SafetyOutlined,
   LockOutlined,
+  PlusOutlined,
 } from "@ant-design/icons";
+import { InstanceStatusCard, ProjectCostCard, RecentActivityCard } from "./DashboardWidgets";
 import PageHeader from "../../../utils/page-header";
 import { CustomButton } from "../../../utils/custom-input";
 import { getAvatarColor } from "../../../utils/common";
@@ -112,6 +114,7 @@ function Dashboard() {
   const navigate = useNavigate();
   const { can } = usePermissions();
   const accountId = useSelector((state) => state.auth.user?.account_id);
+  const isSuperuser = useSelector((state) => state.auth.user?.is_superuser) !== false;
   const { currentProject, loaded } = useSelector((state) => state.project);
   const projectId = currentProject?.project_id;
   const [summary, setSummary] = useState(null);
@@ -151,7 +154,16 @@ function Dashboard() {
             ? "Summary of resources in the selected project."
             : "Select a project to see its summary."
         }
-      />
+      >
+        {/* Quick action */}
+        {currentProject && can("instance", "create") && (
+          <CustomButton
+            label="Launch Instance"
+            icon={<PlusOutlined />}
+            onClick={() => navigate(PATH.CreateInstance)}
+          />
+        )}
+      </PageHeader>
 
       {loaded && !currentProject && (
         <div className="flex flex-col items-center gap-3 py-16 mt-4 rounded-xl border-dashed border-[1px] border-[#D0D5DD]">
@@ -218,6 +230,29 @@ function Dashboard() {
               />
               )
             )}
+          </div>
+
+          {/* Activity, instance status and (root user) this month's cost */}
+          <div className="grid grid-cols-3 gap-4">
+            <div className="col-span-2">
+              <RecentActivityCard
+                activity={summary?.recent_activity}
+                loading={loading}
+                onOpen={() => navigate(PATH.Profile)}
+              />
+            </div>
+            <div className="flex flex-col gap-4">
+              {isSuperuser && (
+                <ProjectCostCard cost={summary?.cost} loading={loading} onOpen={() => navigate(PATH.Billing)} />
+              )}
+              {can("instance", "read") && (
+                <InstanceStatusCard
+                  status={summary?.instance_status}
+                  loading={loading}
+                  onOpen={() => navigate(PATH.Instances)}
+                />
+              )}
+            </div>
           </div>
         </div>
       )}
