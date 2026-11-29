@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { Dropdown, Modal } from "antd";
+import { Dropdown } from "antd";
 import {
   DeleteOutlined,
   EditOutlined,
@@ -23,6 +23,7 @@ import {
 } from "../../../utils/permissions";
 import { addRole, deleteRole, updateRole } from "../../../redux/RolesSlice";
 import RoleModal from "./RoleModal";
+import { useDeleteModal } from "../../../utils/delete-modal";
 
 export const RoleTypeBadge = ({ system }) =>
   system ? (
@@ -81,7 +82,7 @@ function Roles() {
   const [roleCopyData, setRoleCopyData] = useState([]);
   // { mode: "create" | "edit" | "view", role }
   const [roleModal, setRoleModal] = useState(null);
-  const [modal, contextHolder] = Modal.useModal();
+  const { confirmDelete: openDeleteModal, deleteModal } = useDeleteModal();
 
   const createRole = (e) => {
     e?.stopPropagation();
@@ -89,11 +90,9 @@ function Roles() {
   };
 
   const confirmDelete = (role) => {
-    modal.confirm({
+    openDeleteModal({
       title: `Delete "${role.name}"?`,
       content: "Users assigned this role will lose these permissions. This can't be undone.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
       // TODO: call the delete role API
       onOk: () => dispatch(deleteRole(role.id)),
     });
@@ -230,7 +229,7 @@ function Roles() {
 
   return (
     <>
-      {contextHolder}
+      {deleteModal}
       <PageHeader
         pathname={path}
         title="Roles"
@@ -244,7 +243,7 @@ function Roles() {
           emptyTitle={searchValue ? "No matching roles" : "No roles"}
           emptyDescription={
             searchValue
-              ? `Nothing matches "${searchValue}". Try a different search.`
+              ? "Nothing matches your search. Try a different search."
               : "Create a role to control what users can do."
           }
           columns={columns}

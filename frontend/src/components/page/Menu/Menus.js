@@ -226,10 +226,10 @@ export const MenuItems = () => {
   return (
     // Full-screen shell: sidebar stays fixed, only the page content on the right scrolls
     <div className="flex h-screen overflow-hidden">
-      <div className="w-[20%] h-full overflow-y-auto bg-[#001529]">
+      <div className="w-[260px] min-w-[260px] shrink-0 h-full overflow-y-auto overflow-x-hidden bg-[#001529]">
         <Menus />
       </div>
-      <div className="flex flex-col w-[80%] h-full">
+      <div className="flex flex-col flex-1 min-w-0 h-full">
         <div className="shrink-0 flex justify-between items-center py-2 px-8 border-b border-gray-200">
           <ProjectSwitcher />
           <Dropdown

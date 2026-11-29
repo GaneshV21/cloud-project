@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { Dropdown, message, Modal } from "antd";
+import { Dropdown, message } from "antd";
 import { useLocation } from "react-router-dom";
 import CustomTable from "../../../utils/custom-table";
 import SearchInput from "../../../utils/search-input";
@@ -14,6 +14,7 @@ import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { KEYPAIR_CREATE, KEYPAIR_DELETE, KEYPAIR_LIST } from "../../../utils/api-endpoints";
 import KeypairModal from "./KeypairModal";
 import { usePermissions } from "../../../utils/use-permissions";
+import { useDeleteModal } from "../../../utils/delete-modal";
 
 function Keypairs() {
   const [searchValue, setSearchValue] = useState("");
@@ -29,7 +30,7 @@ function Keypairs() {
   const [loading, setLoading] = useState(false);
   const [keypairData, setKeypairData] = useState([]);
   const [keypairCopyData, setKeypairCopyData] = useState([]);
-  const [modal, contextHolder] = Modal.useModal();
+  const { confirmDelete, deleteModal } = useDeleteModal();
   const [createOpen, setCreateOpen] = useState(false);
   const { can } = usePermissions();
 
@@ -44,11 +45,9 @@ function Keypairs() {
   ].filter(Boolean);
 
   const deleteKeypair = (record) => {
-    modal.confirm({
+    confirmDelete({
       title: `Delete "${record.name}"?`,
       content: "The keypair will be removed. Instances already using it keep working. This can't be undone.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
       onOk: async () => {
         try {
           const res = await apiClient.delete(KEYPAIR_DELETE(accountId, projectId, record.keypair_id));
@@ -162,13 +161,13 @@ function Keypairs() {
 
   return (
     <>
-      {contextHolder}
+      {deleteModal}
       <PageHeader
         pathname={path}
         title="Keypairs"
         description={
           currentProject
-            ? `Create and manage SSH keypairs used to access instances in ${currentProject.name}.`
+            ? `Create and manage SSH keypairs used to access instances.`
             : "Select a project in the top bar to see its keypairs."
         }
       >
@@ -187,7 +186,7 @@ function Keypairs() {
           emptyTitle={searchValue ? "No matching keypairs" : "No keypairs"}
           emptyDescription={
             searchValue
-              ? `Nothing matches "${searchValue}". Try a different search.`
+              ? "Nothing matches your search. Try a different search."
               : "Create a keypair to access your instances."
           }
           columns={columns}

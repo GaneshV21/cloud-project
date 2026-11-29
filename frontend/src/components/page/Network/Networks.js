@@ -20,6 +20,7 @@ import {
 } from "../../../utils/api-endpoints";
 import NetworkModal from "./NetworkModal";
 import { usePermissions } from "../../../utils/use-permissions";
+import { useDeleteModal } from "../../../utils/delete-modal";
 
 function Networks() {
   const [searchValue, setSearchValue] = useState("");
@@ -40,6 +41,7 @@ function Networks() {
   const [networkAmount, setNetworkAmount] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [modal, contextHolder] = Modal.useModal();
+  const { confirmDelete, deleteModal } = useDeleteModal();
   const { can } = usePermissions();
 
   const getZoneName = (zoneId) => zones.find((z) => z.zone_id === zoneId)?.name ?? zoneId;
@@ -184,11 +186,9 @@ function Networks() {
 
   // The backend refuses while instances still use the network, and says which ones
   const deleteNetwork = (network) => {
-    modal.confirm({
+    confirmDelete({
       title: `Delete "${network.name}"?`,
       content: "This network will be removed. This can't be undone.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
       onOk: async () => {
         try {
           const res = await apiClient.delete(
@@ -226,12 +226,13 @@ function Networks() {
   return (
     <>
       {contextHolder}
+      {deleteModal}
       <PageHeader
         pathname={path}
         title="Networks"
         description={
           currentProject
-            ? `Create and manage private networks, subnets and gateways in ${currentProject.name}.`
+            ? `Create and manage private networks, subnets and gateways.`
             : "Select a project in the top bar to see its networks."
         }
       >
@@ -250,7 +251,7 @@ function Networks() {
           emptyTitle={searchValue ? "No matching networks" : "No networks"}
           emptyDescription={
             searchValue
-              ? `Nothing matches "${searchValue}". Try a different search.`
+              ? "Nothing matches your search. Try a different search."
               : "Create a network to connect your instances."
           }
           columns={columns}

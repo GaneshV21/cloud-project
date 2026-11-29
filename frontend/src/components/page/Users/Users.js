@@ -9,7 +9,7 @@ import {
   PlusOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
-import { Dropdown, message, Modal, Typography } from "antd";
+import { Dropdown, message, Typography } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import PageHeader from "../../../utils/page-header";
@@ -20,6 +20,7 @@ import { loadUsers, saveUserAccess, toProjectRoles } from "../../../redux/UsersS
 import apiClient, { getErrorMessage } from "../../../utils/api-client";
 import { SUBUSER_CREATE, SUBUSER_DELETE } from "../../../utils/api-endpoints";
 import CreateUserModal from "./CreateUserModal";
+import { useDeleteModal } from "../../../utils/delete-modal";
 
 function Users() {
   const [searchValue, setSearchValue] = useState("");
@@ -42,7 +43,7 @@ function Users() {
   const [accessUser, setAccessUser] = useState(null);
   const [createUserOpen, setCreateUserOpen] = useState(false);
   const [savingAccess, setSavingAccess] = useState(false);
-  const [modal, contextHolder] = Modal.useModal();
+  const { confirmDelete, deleteModal } = useDeleteModal();
 
   // Drawer stays open (with the changes) if the request fails
   const updateUserProjects = async (email, projects) => {
@@ -60,11 +61,9 @@ function Users() {
   };
 
   const deleteUser = (record) => {
-    modal.confirm({
+    confirmDelete({
       title: `Delete "${record.name}"?`,
       content: "This user and their project access will be removed. This can't be undone.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
       onOk: async () => {
         try {
           const res = await apiClient.delete(SUBUSER_DELETE(accountId, record.subuser_id));
@@ -261,7 +260,7 @@ function Users() {
 
   return (
     <>
-      {contextHolder}
+      {deleteModal}
       <PageHeader
         pathname={path}
         title="Users"
@@ -289,7 +288,7 @@ function Users() {
           emptyTitle={searchValue ? "No matching users" : "No users"}
           emptyDescription={
             searchValue
-              ? `Nothing matches "${searchValue}". Try a different search.`
+              ? "Nothing matches your search. Try a different search."
               : "Add a user to give them access to your projects."
           }
           columns={columns}

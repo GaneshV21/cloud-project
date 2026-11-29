@@ -29,6 +29,7 @@ import {
   PROJECT_SUMMARY,
   PROJECT_UPDATE,
 } from "../../../utils/api-endpoints";
+import { useDeleteModal } from "../../../utils/delete-modal";
 
 // Resources that must be removed before a project can be deleted (keys from the summary API)
 const RESOURCES = [
@@ -64,6 +65,7 @@ function Projects() {
   const [projectModal, setProjectModal] = useState(null);
   const usersLoaded = useSelector((state) => state.users.loaded);
   const [modal, contextHolder] = Modal.useModal();
+  const { confirmDelete, deleteModal } = useDeleteModal();
   // Sub-users can only pick from the projects they were given
   const isSuperuser = useSelector((state) => state.auth.user?.is_superuser) !== false;
   // Service page the user was sent here from (by RequireProject), e.g. "/compute/instances"
@@ -217,11 +219,9 @@ function Projects() {
       return;
     }
 
-    modal.confirm({
+    confirmDelete({
       title: `Delete "${project.name}"?`,
       content: "This project is empty and will be removed. This can't be undone.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
       onOk: async () => {
         try {
           const res = await apiClient.delete(PROJECT_DELETE(accountId, project.project_id));
@@ -248,6 +248,7 @@ function Projects() {
   return (
     <>
       {contextHolder}
+      {deleteModal}
       <PageHeader
         pathname={path}
         title="My Projects"

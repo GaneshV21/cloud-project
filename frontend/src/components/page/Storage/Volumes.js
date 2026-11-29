@@ -34,6 +34,7 @@ import VolumeModal from "./VolumeModal";
 import ExtendVolumeModal from "./ExtendVolumeModal";
 import AttachmentsModal from "./AttachmentsModal";
 import { usePermissions } from "../../../utils/use-permissions";
+import { useDeleteModal } from "../../../utils/delete-modal";
 
 function Volumes() {
   const [searchValue, setSearchValue] = useState("");
@@ -58,6 +59,7 @@ function Volumes() {
   // volume_id whose attachments are open (read from the list so it stays current)
   const [attachmentsFor, setAttachmentsFor] = useState(null);
   const [modal, contextHolder] = Modal.useModal();
+  const { confirmDelete, deleteModal } = useDeleteModal();
   const { can } = usePermissions();
   const canUpdate = can("volume", "update");
   const canDelete = can("volume", "delete");
@@ -314,11 +316,9 @@ function Volumes() {
       });
       return;
     }
-    modal.confirm({
+    confirmDelete({
       title: `Delete "${volume.name}"?`,
       content: "This volume and its data will be removed. This can't be undone.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
       onOk: async () => {
         try {
           const res = await apiClient.delete(VOLUME_DELETE(accountId, projectId, volume.volume_id));
@@ -356,12 +356,13 @@ function Volumes() {
   return (
     <>
       {contextHolder}
+      {deleteModal}
       <PageHeader
         pathname={path}
         title="Volumes"
         description={
           currentProject
-            ? `Create, attach and manage block storage volumes in ${currentProject.name}.`
+            ? `Create, attach and manage block storage volumes.`
             : "Select a project in the top bar to see its volumes."
         }
       >
@@ -380,7 +381,7 @@ function Volumes() {
           emptyTitle={searchValue ? "No matching volumes" : "No volumes"}
           emptyDescription={
             searchValue
-              ? `Nothing matches "${searchValue}". Try a different search.`
+              ? "Nothing matches your search. Try a different search."
               : "Create a volume to add storage."
           }
           columns={columns}

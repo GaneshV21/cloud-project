@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { Dropdown, message, Modal, Tooltip } from "antd";
+import { Dropdown, message, Tooltip } from "antd";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import {
   DeleteOutlined,
@@ -26,6 +26,7 @@ import {
 import { usePermissions } from "../../../utils/use-permissions";
 import PATH from "../../../utils/Path";
 import RuleModal from "./RuleModal";
+import { useDeleteModal } from "../../../utils/delete-modal";
 
 // "Security Groups" links back to the table; the other crumbs are plain text
 const BREADCRUMB = [
@@ -61,7 +62,7 @@ function SecurityGroupRules() {
   const [searchValue, setSearchValue] = useState("");
   // { mode: "create" | "edit", rule }
   const [ruleModal, setRuleModal] = useState(null);
-  const [modal, contextHolder] = Modal.useModal();
+  const { confirmDelete: openDeleteModal, deleteModal } = useDeleteModal();
   const { can } = usePermissions();
 
   const labelOf = (list, value) => list.find((o) => o.value === value)?.label ?? value;
@@ -135,13 +136,11 @@ function SecurityGroupRules() {
   };
 
   const confirmDelete = (rule) => {
-    modal.confirm({
+    openDeleteModal({
       title: "Delete this rule?",
       content: `${labelOf(types, rule.type)} · ${labelOf(protocols, rule.protocol)}${
         rule.port ? ` · port ${rule.port}` : ""
       } · ${rule.cidr}`,
-      okText: "Delete",
-      okButtonProps: { danger: true },
       onOk: async () => {
         try {
           const res = await apiClient.delete(
@@ -239,7 +238,7 @@ function SecurityGroupRules() {
 
   return (
     <>
-      {contextHolder}
+      {deleteModal}
       <PageHeader
         breadcrumbItems={BREADCRUMB}
         title={securityGroup ? `Rules · ${securityGroup.name}` : "Manage Rules"}
@@ -267,7 +266,7 @@ function SecurityGroupRules() {
           emptyTitle={searchValue ? "No matching rules" : "No rules"}
           emptyDescription={
             searchValue
-              ? `Nothing matches "${searchValue}". Try a different search.`
+              ? "Nothing matches your search. Try a different search."
               : "Add a rule to allow traffic for this security group."
           }
           columns={columns}

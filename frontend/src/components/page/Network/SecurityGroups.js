@@ -23,6 +23,7 @@ import {
 import { usePermissions } from "../../../utils/use-permissions";
 import SecurityGroupModal from "./SecurityGroupModal";
 import { securityGroupRulesPath } from "../../../utils/Path";
+import { useDeleteModal } from "../../../utils/delete-modal";
 
 const pluralRules = (count) => `${count} rule${count === 1 ? "" : "s"}`;
 
@@ -43,6 +44,7 @@ function SecurityGroups() {
   const [groupModal, setGroupModal] = useState(null);
   const openRules = (group) => navigate(securityGroupRulesPath(group.securitygroup_id));
   const [modal, contextHolder] = Modal.useModal();
+  const { confirmDelete, deleteModal } = useDeleteModal();
   const { can } = usePermissions();
 
   // Security groups of the project selected in the top bar
@@ -94,11 +96,9 @@ function SecurityGroups() {
       });
       return;
     }
-    modal.confirm({
+    confirmDelete({
       title: `Delete "${group.name}"?`,
       content: "This security group will be removed. This can't be undone.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
       onOk: async () => {
         try {
           const res = await apiClient.delete(
@@ -214,12 +214,13 @@ function SecurityGroups() {
   return (
     <>
       {contextHolder}
+      {deleteModal}
       <PageHeader
         pathname={path}
         title="Security Groups"
         description={
           currentProject
-            ? `Control inbound and outbound traffic rules for instances in ${currentProject.name}.`
+            ? `Control inbound and outbound traffic rules for instances.`
             : "Select a project in the top bar to see its security groups."
         }
       >
@@ -242,7 +243,7 @@ function SecurityGroups() {
           emptyTitle={searchValue ? "No matching security groups" : "No security groups"}
           emptyDescription={
             searchValue
-              ? `Nothing matches "${searchValue}". Try a different search.`
+              ? "Nothing matches your search. Try a different search."
               : "Create a security group to control traffic."
           }
           columns={columns}

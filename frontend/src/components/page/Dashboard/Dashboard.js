@@ -148,7 +148,7 @@ function Dashboard() {
         title="Dashboard"
         description={
           currentProject
-            ? `Summary of resources in ${currentProject.name}.`
+            ? "Summary of resources in the selected project."
             : "Select a project to see its summary."
         }
       />

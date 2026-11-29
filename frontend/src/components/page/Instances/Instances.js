@@ -26,6 +26,7 @@ import ResizeInstanceModal from "./ResizeInstanceModal";
 import SecurityGroupsModal from "./SecurityGroupsModal";
 import InstanceConsole from "./InstanceConsole";
 import { usePermissions } from "../../../utils/use-permissions";
+import { useDeleteModal } from "../../../utils/delete-modal";
 
 function Instances() {
   const navigate = useNavigate();
@@ -43,6 +44,7 @@ function Instances() {
   const [instanceData, setInstanceData] = useState([]);
   const [instanceCopyData, setInstanceCopyData] = useState([]);
   const [modal, contextHolder] = Modal.useModal();
+  const { confirmDelete, deleteModal } = useDeleteModal();
   const { can } = usePermissions();
 
   const [resizeFor, setResizeFor] = useState(null);
@@ -137,11 +139,9 @@ function Instances() {
   };
 
   const deleteInstance = (record) => {
-    modal.confirm({
+    confirmDelete({
       title: `Delete "${record.name}"?`,
       content: "The instance will be removed and its volumes detached. This can't be undone.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
       onOk: async () => {
         try {
           const res = await apiClient.delete(INSTANCE_DELETE(accountId, projectId, record.instance_id));
@@ -268,12 +268,13 @@ function Instances() {
   return (
     <>
       {contextHolder}
+      {deleteModal}
       <PageHeader
         pathname={path}
         title="Instances"
         description={
           currentProject
-            ? `Launch, monitor and manage compute instances in ${currentProject.name}.`
+            ? `Launch, monitor and manage compute instances.`
             : "Select a project in the top bar to see its instances."
         }
       >
@@ -292,7 +293,7 @@ function Instances() {
           emptyTitle={searchValue ? "No matching instances" : "No instances"}
           emptyDescription={
             searchValue
-              ? `Nothing matches "${searchValue}". Try a different search.`
+              ? "Nothing matches your search. Try a different search."
               : "Create an instance to get started."
           }
           columns={columns}
