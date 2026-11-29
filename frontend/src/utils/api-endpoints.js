@@ -1,4 +1,5 @@
-const URL = "http://localhost:8003";
+// Backend base URL from .env (REACT_APP_API_URL), without a trailing slash
+const URL = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
 export const SIGNUP = `${URL}/auth/signup`;
 export const LOGIN = `${URL}/auth/login`;
