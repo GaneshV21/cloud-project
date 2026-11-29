@@ -1,6 +1,4 @@
-// Backend base URL from .env (REACT_APP_API_URL), without a trailing slash
 const URL = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
-console.log("🚀 ~ URL:", URL)
 export const SIGNUP = `${URL}/auth/signup`;
 export const LOGIN = `${URL}/auth/login`;
 // Sub-user login: account ID + email + password
