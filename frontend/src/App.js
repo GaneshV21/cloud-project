@@ -1,7 +1,7 @@
 import "./App.css";
 import Signup from "./components/page/Auth/SignUp";
 import Login from "./components/page/Auth/Login";
-import { Route, Routes, BrowserRouter } from "react-router-dom";
+import { Navigate, Route, Routes, BrowserRouter } from "react-router-dom";
 import { MenuItems } from "./components/page/Menu/Menus";
 import Dashboard from "./components/page/Dashboard/Dashboard";
 import Instances from "./components/page/Instances/Instances";
@@ -30,6 +30,8 @@ function App() {
           <Route path={PATH?.Login} element={<Login />} />
           <Route path={PATH.Signup} element={<Signup />} />
           <Route element={<PrivateRoutes />}>
+            {/* Site root: logged in -> dashboard; logged out -> PrivateRoutes sends to /login */}
+            <Route path="/" element={<Navigate to={PATH.Dashboard} replace />} />
             <Route element={<MenuItems />}>
               <Route path={PATH.Dashboard} element={<Dashboard />} />
               {/* Service pages: only reachable with a selected project */}
